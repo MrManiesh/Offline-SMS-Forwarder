@@ -26,6 +26,27 @@
 
 ---
 
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center">
+      <strong>Setup &amp; Permissions (Dark)</strong><br />
+      <img src="assets/screenshots/01-dark-setup.jpg" width="230" alt="Offline SMS Forwarder Setup Dark Mode" />
+    </td>
+    <td align="center">
+      <strong>Active Service (Dark)</strong><br />
+      <img src="assets/screenshots/02-dark-active.jpg" width="230" alt="Offline SMS Forwarder Active Dark Mode" />
+    </td>
+    <td align="center">
+      <strong>Active Service (Light)</strong><br />
+      <img src="assets/screenshots/03-light-active.jpg" width="230" alt="Offline SMS Forwarder Active Light Mode" />
+    </td>
+  </tr>
+</table>
+
+---
+
 ## Use Cases
 
 | Scenario | How Offline SMS Forwarder Helps |
