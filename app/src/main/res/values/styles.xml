@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AppTheme" parent="AppTheme.Light" />
+
+    <style name="AppTheme.Light" parent="android:Theme.DeviceDefault.Light.NoActionBar">
+        <item name="android:statusBarColor">#DCE9F2</item>
+        <item name="android:navigationBarColor">#F3F6FA</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:colorPrimary">#111318</item>
+        <item name="android:colorPrimaryDark">#DCE9F2</item>
+        <item name="android:colorAccent">#111318</item>
+
+        <item name="zvBgTop">#DCE9F2</item>
+        <item name="zvBgBottom">#F3F6FA</item>
+        <item name="zvCardBg">#FFFFFF</item>
+        <item name="zvHeroBgStart">#FFFFFF</item>
+        <item name="zvHeroBgMid">#E9F2F8</item>
+        <item name="zvHeroBgEnd">#F5E7ED</item>
+        <item name="zvCardStroke">#E2E8F0</item>
+        <item name="zvPillBg">#EEF2F6</item>
+        <item name="zvTextPrimary">#111318</item>
+        <item name="zvTextSecondary">#687385</item>
+        <item name="zvPrimaryBtnBg">#111318</item>
+        <item name="zvPrimaryBtnText">#FFFFFF</item>
+        <item name="zvSecondaryBtnBg">#FFFFFF</item>
+        <item name="zvSecondaryBtnText">#111318</item>
+        <item name="zvBadgeSuccessBg">#E7F6EC</item>
+        <item name="zvBadgeSuccessText">#15803D</item>
+        <item name="zvBadgeWarnBg">#FEF3C7</item>
+        <item name="zvBadgeWarnText">#B45309</item>
+        <item name="zvBadgeMutedBg">#EDF1F5</item>
+        <item name="zvBadgeMutedText">#475569</item>
+        <item name="zvInputBg">#F4F7FA</item>
+        <item name="zvIconTint">#111318</item>
+    </style>
+
+    <style name="AppTheme.Dark" parent="android:Theme.DeviceDefault.NoActionBar">
+        <item name="android:statusBarColor">#141C26</item>
+        <item name="android:navigationBarColor">#0B0E14</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:colorPrimary">#F4F7FA</item>
+        <item name="android:colorPrimaryDark">#141C26</item>
+        <item name="android:colorAccent">#7CC4E8</item>
+
+        <item name="zvBgTop">#141C26</item>
+        <item name="zvBgBottom">#0B0E14</item>
+        <item name="zvCardBg">#151A22</item>
+        <item name="zvHeroBgStart">#1B232E</item>
+        <item name="zvHeroBgMid">#172432</item>
+        <item name="zvHeroBgEnd">#241C28</item>
+        <item name="zvCardStroke">#252D3A</item>
+        <item name="zvPillBg">#1E2530</item>
+        <item name="zvTextPrimary">#F4F7FA</item>
+        <item name="zvTextSecondary">#8F9BAD</item>
+        <item name="zvPrimaryBtnBg">#F4F7FA</item>
+        <item name="zvPrimaryBtnText">#0B0E14</item>
+        <item name="zvSecondaryBtnBg">#1E2530</item>
+        <item name="zvSecondaryBtnText">#F4F7FA</item>
+        <item name="zvBadgeSuccessBg">#122B22</item>
+        <item name="zvBadgeSuccessText">#34D399</item>
+        <item name="zvBadgeWarnBg">#2C2111</item>
+        <item name="zvBadgeWarnText">#FBBF24</item>
+        <item name="zvBadgeMutedBg">#1E2530</item>
+        <item name="zvBadgeMutedText">#94A3B8</item>
+        <item name="zvInputBg">#0F131A</item>
+        <item name="zvIconTint">#F4F7FA</item>
+    </style>
+</resources>

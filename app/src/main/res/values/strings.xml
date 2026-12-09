@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Offline SMS Forwarder</string>
+    <string name="notification_channel_name">SMS Forwarder Service</string>
+    <string name="notification_channel_description">Keeps the offline SMS forwarder running in the background.</string>
+    <string name="notification_title">Offline SMS Forwarder Active</string>
+    <string name="notification_text_waiting">Listening for incoming SMS. Target not set.</string>
+    <string name="notification_text_forwarding">Listening and forwarding SMS to %1$s</string>
+    <string name="target_number_hint">Target phone number (e.g. +15551234567)</string>
+    <string name="save_number">Save Number</string>
+    <string name="start_service">Start Forwarding</string>
+    <string name="stop_service">Stop Forwarding</string>
+    <string name="grant_permissions">Grant Required Permissions</string>
+    <string name="open_settings">Open App Settings</string>
+    <string name="clear_log">Clear Log</string>
+    <string name="status_running">Service Status: RUNNING</string>
+    <string name="status_stopped">Service Status: STOPPED</string>
+    <string name="no_logs">No forwarded SMS activity yet.</string>
+</resources>

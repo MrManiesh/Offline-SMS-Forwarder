@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <attr name="zvBgTop" format="color" />
+    <attr name="zvBgBottom" format="color" />
+    <attr name="zvCardBg" format="color" />
+    <attr name="zvHeroBgStart" format="color" />
+    <attr name="zvHeroBgMid" format="color" />
+    <attr name="zvHeroBgEnd" format="color" />
+    <attr name="zvCardStroke" format="color" />
+    <attr name="zvPillBg" format="color" />
+    <attr name="zvTextPrimary" format="color" />
+    <attr name="zvTextSecondary" format="color" />
+    <attr name="zvPrimaryBtnBg" format="color" />
+    <attr name="zvPrimaryBtnText" format="color" />
+    <attr name="zvSecondaryBtnBg" format="color" />
+    <attr name="zvSecondaryBtnText" format="color" />
+    <attr name="zvBadgeSuccessBg" format="color" />
+    <attr name="zvBadgeSuccessText" format="color" />
+    <attr name="zvBadgeWarnBg" format="color" />
+    <attr name="zvBadgeWarnText" format="color" />
+    <attr name="zvBadgeMutedBg" format="color" />
+    <attr name="zvBadgeMutedText" format="color" />
+    <attr name="zvInputBg" format="color" />
+    <attr name="zvIconTint" format="color" />
+</resources>
