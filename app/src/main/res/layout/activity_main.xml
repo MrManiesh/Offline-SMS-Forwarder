@@ -51,13 +51,29 @@
             </LinearLayout>
 
             <Button
+                android:id="@+id/btnAbout"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/bg_pill_secondary"
+                android:minWidth="0dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:stateListAnimator="@null"
+                android:text="About"
+                android:textAllCaps="false"
+                android:textColor="?attr/zvSecondaryBtnText"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <Button
                 android:id="@+id/btnThemeToggle"
                 android:layout_width="wrap_content"
                 android:layout_height="34dp"
                 android:background="@drawable/bg_pill_secondary"
                 android:minWidth="0dp"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
                 android:stateListAnimator="@null"
                 android:text="Theme: Auto"
                 android:textAllCaps="false"

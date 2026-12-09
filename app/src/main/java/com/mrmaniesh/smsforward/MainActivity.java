@@ -5,7 +5,6 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
-import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -27,6 +26,7 @@ public class MainActivity extends Activity {
 
     private static final int REQ_CODE_PERMISSIONS = 101;
 
+    private Button btnAbout;
     private Button btnThemeToggle;
     private TextView tvStatusBadge;
     private TextView tvServiceStatus;
@@ -58,7 +58,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        applySelectedTheme();
+        ThemeHelper.applyTheme(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
@@ -109,21 +109,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void applySelectedTheme() {
-        int mode = PrefsHelper.getThemeMode(this);
-        boolean useDark;
-        if (mode == PrefsHelper.THEME_DARK) {
-            useDark = true;
-        } else if (mode == PrefsHelper.THEME_LIGHT) {
-            useDark = false;
-        } else {
-            int nightFlags = getResources().getConfiguration().uiMode
-                    & Configuration.UI_MODE_NIGHT_MASK;
-            useDark = (nightFlags == Configuration.UI_MODE_NIGHT_YES);
-        }
-        setTheme(useDark ? R.style.AppTheme_Dark : R.style.AppTheme_Light);
-    }
-
     private void cycleThemeMode() {
         int current = PrefsHelper.getThemeMode(this);
         int next;
@@ -139,6 +124,7 @@ public class MainActivity extends Activity {
     }
 
     private void bindViews() {
+        btnAbout = findViewById(R.id.btnAbout);
         btnThemeToggle = findViewById(R.id.btnThemeToggle);
         tvStatusBadge = findViewById(R.id.tvStatusBadge);
         tvServiceStatus = findViewById(R.id.tvServiceStatus);
@@ -168,6 +154,13 @@ public class MainActivity extends Activity {
     }
 
     private void wireListeners() {
+        btnAbout.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(MainActivity.this, AboutActivity.class));
+            }
+        });
+
         btnThemeToggle.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {

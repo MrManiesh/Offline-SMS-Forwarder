@@ -46,6 +46,10 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".AboutActivity"
+            android:exported="false" />
+
         <!-- Foreground Service keeping the app alive in the background -->
         <service
             android:name=".SmsForwarderService"

@@ -26,6 +26,19 @@
 
 ---
 
+## Use Cases
+
+| Scenario | How Offline SMS Forwarder Helps |
+| :--- | :--- |
+| **Carrying Two Phones** | Keep a secondary SIM phone plugged in at home or on your desk and automatically receive all of its incoming messages on your primary phone. |
+| **OTP & Bank Alerts** | Receive banking notifications, login codes, and 2FA OTP SMS from a spare device directly on your main phone—without needing mobile data or Wi-Fi. |
+| **Travel & SIM Swaps** | Leave your home-country SIM active in a spare Android phone while traveling with a local SIM so you never miss verification texts. |
+| **Work & On-Call Phones** | Route incoming SMS from a shared support, delivery, or business phone to whichever teammate's phone is currently on duty. |
+| **Zero-Internet / Low-Data Areas** | Works on SIM plans without active data or in weak-internet zones where only basic cellular SMS signal is available. |
+| **Family & Caregiver Alerts** | Mirror important appointment, pharmacy, or utility SMS from a family member's phone to a caregiver's device automatically. |
+
+---
+
 ## Architecture & Components
 
 | Component | Trigger / API | Responsibility |
@@ -36,6 +49,7 @@
 | **`SmsSendStatusReceiver`** | Explicit immutable `PendingIntent` | Receives carrier send results (`Activity.RESULT_OK` or `SmsManager.RESULT_ERROR_*`) and appends them to the local activity log |
 | **`BootReceiver`** | `BOOT_COMPLETED` / `QUICKBOOT_POWERON` / `MY_PACKAGE_REPLACED` | Automatically restarts `SmsForwarderService` after reboot or app upgrade when forwarding is enabled and SMS permissions are granted |
 | **`MainActivity`** | Launcher `Activity` | Manages target number setup, runtime permission prompts, service toggle, live Light/Dark/Auto theme switching, and local activity logs |
+| **`AboutActivity`** | Secondary `Activity` | Displays app identity, offline permission guarantee, and common SMS forwarding use cases |
 
 ---
 
@@ -84,6 +98,8 @@ This builds `Offline-SMS-Forwarder.apk` in the project root and verifies the sig
 - `app/src/main/AndroidManifest.xml` — App manifest, permissions, foreground service declaration, and receivers (`com.mrmaniesh.smsforward`, `v1.0`)
 - `app/src/main/java/com/mrmaniesh/smsforward/`
   - `MainActivity.java` — Configuration UI, runtime permissions, theme switcher, and local log viewer
+  - `AboutActivity.java` — App info and common SMS forwarding use cases screen
+  - `ThemeHelper.java` — Shared Light/Dark/System theme applicator
   - `SmsForwarderService.java` — Foreground service and persistent notification builder
   - `SmsReceiver.java` — Incoming `SMS_RECEIVED` broadcast receiver
   - `SmsForwarder.java` — `SmsManager` formatting and single/multipart SMS sender
