@@ -9,7 +9,7 @@
 <p>
   <img src="https://img.shields.io/badge/ANDROID-7.0%2B-1F3A52?style=for-the-badge&labelColor=111318" alt="Android 7.0+" />
   <img src="https://img.shields.io/badge/PURE%20JAVA-NO%20EXTERNAL%20DEPS-1F3A52?style=for-the-badge&labelColor=111318" alt="Pure Java" />
-  <img src="https://img.shields.io/badge/APK-~62%20KB-1F3A52?style=for-the-badge&labelColor=111318" alt="APK ~62 KB" />
+  <img src="https://img.shields.io/badge/APK-~523%20KB-1F3A52?style=for-the-badge&labelColor=111318" alt="APK ~523 KB" />
 </p>
 <p>
   <img src="https://img.shields.io/badge/INTERNET-NONE%20(100%25%20OFFLINE)-1F3A52?style=for-the-badge&labelColor=111318" alt="100% Offline" />
@@ -75,7 +75,18 @@
 | `FOREGROUND_SERVICE_SPECIAL_USE` | Required foreground service type declaration on Android 14+ (`targetSdkVersion 34`) |
 | `POST_NOTIFICATIONS` | Display the persistent foreground notification on Android 13+ |
 
-> **Android 13+ Sideload Tip**: If SMS permission switches appear disabled under *"Restricted setting"* after installing the APK outside a store, open **App info → ⋮ (top-right) → Allow restricted settings**, then grant `RECEIVE_SMS` and `SEND_SMS`.
+## How to Allow SMS Permissions (Android 13+)
+
+When sideloading the APK outside Google Play, Android blocks `RECEIVE_SMS` and `SEND_SMS` as **Restricted settings** (`"App was denied access to SMS"`). Enable them in 4 quick steps (also accessible anytime inside the app via **How to Give Permission?**):
+
+1. Open **Offline SMS Forwarder** and tap **Settings** inside the **Permissions** card to jump straight to **App info**.
+2. In **App info**, tap the **`⋮`** (three dots) menu in the top-right corner.
+3. Tap **Allow restricted settings** (and confirm with your device PIN/biometrics if prompted).
+4. Return to **Offline SMS Forwarder** and tap **Grant Required Permissions** to allow `RECEIVE_SMS` and `SEND_SMS`.
+
+<p align="center">
+  <img src="assets/screenshots/permission-guide.jpg" width="320" alt="How to Allow SMS Permissions Guide" />
+</p>
 
 ---
 
@@ -107,7 +118,7 @@ This builds `Offline-SMS-Forwarder.apk` in the project root and verifies the sig
   - `BootReceiver.java` — Boot and package-replace auto-restart receiver
   - `PermissionHelper.java` — Cross-API permission checks
   - `PrefsHelper.java` — Local `SharedPreferences` config, theme mode, and activity log store
-- `app/src/main/res/` — Light & Dark theme attributes/styles, frosted card & pill drawables, adaptive Bubble-to-Plane Glide icon, and layout
+- `app/src/main/res/` — Light & Dark theme attributes/styles, frosted card & pill drawables, adaptive Bubble-to-Plane Glide icon, `dialog_permission_guide.xml`, and `img_permission_guide.jpg`
 - `assets/` — Brand logo (`logo.png`) and `screenshots/` directory
 - `build.sh`, `tools/zipalign.py`, `tools/render_icons.py` — CLI build, 4-byte APK alignment, and icon generation scripts
 

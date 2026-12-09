@@ -352,6 +352,19 @@
                     android:textSize="13sp"
                     android:textStyle="bold" />
             </LinearLayout>
+
+            <Button
+                android:id="@+id/btnPermissionGuide"
+                android:layout_width="match_parent"
+                android:layout_height="42dp"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_pill_secondary"
+                android:stateListAnimator="@null"
+                android:text="How to Give Permission?"
+                android:textAllCaps="false"
+                android:textColor="?attr/zvSecondaryBtnText"
+                android:textSize="13sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
         <!-- Local Activity Log Card -->

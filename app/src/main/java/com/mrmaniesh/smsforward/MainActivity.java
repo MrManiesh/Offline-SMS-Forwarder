@@ -1,10 +1,13 @@
 package com.mrmaniesh.smsforward;
 
 import android.app.Activity;
+import android.app.Dialog;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -12,8 +15,11 @@ import android.provider.Settings;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -43,6 +49,7 @@ public class MainActivity extends Activity {
     private TextView tvPermNotifBadge;
     private Button btnGrantPermissions;
     private Button btnOpenSettings;
+    private Button btnPermissionGuide;
 
     private TextView tvLogs;
     private Button btnClearLog;
@@ -141,6 +148,7 @@ public class MainActivity extends Activity {
         tvPermNotifBadge = findViewById(R.id.tvPermNotifBadge);
         btnGrantPermissions = findViewById(R.id.btnGrantPermissions);
         btnOpenSettings = findViewById(R.id.btnOpenSettings);
+        btnPermissionGuide = findViewById(R.id.btnPermissionGuide);
 
         tvLogs = findViewById(R.id.tvLogs);
         btnClearLog = findViewById(R.id.btnClearLog);
@@ -179,6 +187,13 @@ public class MainActivity extends Activity {
             @Override
             public void onClick(View v) {
                 openAppSettings();
+            }
+        });
+
+        btnPermissionGuide.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showPermissionGuideDialog();
             }
         });
 
@@ -277,6 +292,49 @@ public class MainActivity extends Activity {
         Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
         intent.setData(Uri.fromParts("package", getPackageName(), null));
         startActivity(intent);
+    }
+
+    private void showPermissionGuideDialog() {
+        final Dialog dialog = new Dialog(this);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setContentView(R.layout.dialog_permission_guide);
+
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            int width = (int) (getResources().getDisplayMetrics().widthPixels * 0.92f);
+            window.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
+            View decor = window.getDecorView();
+            if (decor != null) {
+                decor.setPadding(0, 0, 0, 0);
+            }
+        }
+
+        ImageView ivGuide = dialog.findViewById(R.id.ivPermissionGuide);
+        if (ivGuide != null) {
+            int maxImgHeight = (int) (getResources().getDisplayMetrics().heightPixels * 0.58f);
+            ivGuide.setMaxHeight(maxImgHeight);
+        }
+
+        Button btnOpen = dialog.findViewById(R.id.btnGuideOpenSettings);
+        Button btnClose = dialog.findViewById(R.id.btnGuideClose);
+
+        btnOpen.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                dialog.dismiss();
+                openAppSettings();
+            }
+        });
+
+        btnClose.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                dialog.dismiss();
+            }
+        });
+
+        dialog.show();
     }
 
     private void refreshUi() {
