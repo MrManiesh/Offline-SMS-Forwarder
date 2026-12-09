@@ -18,6 +18,12 @@
   </a>
 </p>
 
+<p>
+  <a href="https://rookieenough.github.io/Orion-Data/app/?id=offline-sms-forwarder">
+    <img src="https://raw.githubusercontent.com/RookieEnough/Orion-Store/main/assets/orion-badge.png" height="54" alt="Get it on Orion Store" />
+  </a>
+</p>
+
 </div>
 
 ---
