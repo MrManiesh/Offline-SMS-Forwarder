@@ -1,39 +1,115 @@
-<p align="center">
-  <img src="assets/logo/logo-rounded.png" width="110" alt="Offline SMS Forwarder Logo" />
+<div align="center">
+
+<img src="assets/logo.png" width="116" alt="Offline SMS Forwarder Logo" />
+
+<h1>Offline SMS Forwarder</h1>
+
+<p><em>Air-gapped, SMS-only message forwarding with clean Light &amp; Dark themes</em></p>
+
+<p>
+  <img src="https://img.shields.io/badge/ANDROID-7.0%2B-1F3A52?style=for-the-badge&labelColor=111318" alt="Android 7.0+" />
+  <img src="https://img.shields.io/badge/PURE%20JAVA-NO%20EXTERNAL%20DEPS-1F3A52?style=for-the-badge&labelColor=111318" alt="Pure Java" />
+  <img src="https://img.shields.io/badge/APK-~62%20KB-1F3A52?style=for-the-badge&labelColor=111318" alt="APK ~62 KB" />
+</p>
+<p>
+  <img src="https://img.shields.io/badge/INTERNET-NONE%20(100%25%20OFFLINE)-1F3A52?style=for-the-badge&labelColor=111318" alt="100% Offline" />
+  <a href="https://github.com/MrManiesh/Offline-SMS-Forwarder/releases/tag/v1.0">
+    <img src="https://img.shields.io/badge/LATEST%20RELEASE-V1.0-1F3A52?style=for-the-badge&labelColor=111318" alt="Latest Release v1.0" />
+  </a>
 </p>
 
-<h1 align="center">Offline SMS Forwarder</h1>
+</div>
 
-<p align="center">
-  A lightweight Java Android application (<code>com.mrmaniesh.smsforward</code>) that forwards incoming SMS messages to another phone using only SMS, with zero internet permission or network calls.
-</p>
+---
 
-## Features
+**Offline SMS Forwarder** (`com.mrmaniesh.smsforward`) is a lightweight Android utility written in **pure Java** using standard Android Framework APIs (`Activity`, `Service`, `BroadcastReceiver`, `SmsManager`, `SharedPreferences`) with zero third-party SDKs and **no `INTERNET` permission**. Incoming SMS messages are captured locally and forwarded straight to your target phone number over cellular SMS. Its frosted sky-mist **Light** (`#DCE9F2` / `#F3F6FA`) and deep obsidian **Dark** (`#141C26` / `#0B0E14`) themes adapt to your device or switch live from the header.
 
-- **100% Offline (SMS-Only)**: Does not declare `INTERNET` in `AndroidManifest.xml`; sends messages exclusively via Android's `SmsManager`.
-- **Foreground Service**: Persistent, non-dismissible notification (`SmsForwarderService`) keeps the app active in the background (`FOREGROUND_SERVICE_SPECIAL_USE` on Android 14+).
-- **Incoming SMS Broadcast Receiver**: `SmsReceiver` listens for `android.provider.Telephony.SMS_RECEIVED`, reconstructs multipart SMS PDUs per sender, and triggers forwarding.
-- **Multipart SMS Forwarder**: `SmsForwarder` formats `"From: <sender>\n<body>"`, divides long messages with `SmsManager.divideMessage()`, and tracks delivery status locally via `SmsSendStatusReceiver`.
-- **Device Boot Receiver**: `BootReceiver` automatically restarts `SmsForwarderService` on `BOOT_COMPLETED`, `QUICKBOOT_POWERON`, and `MY_PACKAGE_REPLACED` when forwarding is enabled and permissions are granted.
-- **Runtime Permissions**: Handles `RECEIVE_SMS`, `SEND_SMS`, and `POST_NOTIFICATIONS` (Android 13+) directly from `MainActivity`.
-- **Light & Dark Themes**: Supports System (`Auto`), `Light`, and `Dark` theme switching.
+---
 
-## Download
+## Architecture & Components
 
-Download the pre-built APK (`Offline-SMS-Forwarder.apk`) from the [GitHub Releases](https://github.com/MrManiesh/Offline-SMS-Forwarder/releases) page.
+| Component | Trigger / API | Responsibility |
+| :--- | :--- | :--- |
+| **`SmsForwarderService`** | `startForegroundService` / `START_STICKY` | Maintains a persistent, non-dismissible notification (`specialUse` FGS type on Android 14+) so the process stays alive in the background |
+| **`SmsReceiver`** | `android.provider.Telephony.SMS_RECEIVED` | Extracts incoming PDUs via `Telephony.Sms.Intents.getMessagesFromIntent()`, merges multipart bodies per sender, and invokes forwarding |
+| **`SmsForwarder`** | `SmsManager` (`divideMessage` + send) | Formats `"From: <sender>\n<body>"` and sends single or multipart SMS directly to the saved target phone number |
+| **`SmsSendStatusReceiver`** | Explicit immutable `PendingIntent` | Receives carrier send results (`Activity.RESULT_OK` or `SmsManager.RESULT_ERROR_*`) and appends them to the local activity log |
+| **`BootReceiver`** | `BOOT_COMPLETED` / `QUICKBOOT_POWERON` / `MY_PACKAGE_REPLACED` | Automatically restarts `SmsForwarderService` after reboot or app upgrade when forwarding is enabled and SMS permissions are granted |
+| **`MainActivity`** | Launcher `Activity` | Manages target number setup, runtime permission prompts, service toggle, live Light/Dark/Auto theme switching, and local activity logs |
 
-> **Note for Android 13+ sideloaded installs**: If SMS permission toggles are disabled under "Restricted setting", open **App info → ⋮ → Allow restricted settings** before granting `RECEIVE_SMS` and `SEND_SMS`.
+---
 
-## Build From Source
+## Highlights
 
-Requires Java (`javac`), Android SDK platform `android-34`, `aapt2`, `d8`, `apksigner`, `keytool`, `zip`, and `python3`:
+- **100% Offline by Design**: Declares zero network permissions (`INTERNET` is omitted completely) and never touches external servers or telemetry.
+- **Multipart SMS Preservation**: Incoming long messages arriving across multiple PDUs are reconstructed per sender before forwarding, and long outgoing payloads are cleanly divided via `SmsManager.divideMessage()`.
+- **Persistent Foreground Service**: Uses a low-importance `NotificationChannel` with `setOngoing(true)` and `FOREGROUND_SERVICE_SPECIAL_USE` compliance for Android 14+.
+- **Boot Auto-Restart**: Resumes background readiness automatically after device restarts without manual intervention.
+- **Light, Dark & Auto Themes**: Built-in header toggle cycles between **Auto** (follows system), **Light**, and **Dark** themes.
+- **Runtime Permission Flow**: Requests `RECEIVE_SMS`, `SEND_SMS`, and `POST_NOTIFICATIONS` (Android 13+) cleanly with a direct shortcut to **App Settings**.
+
+---
+
+## Declared Permissions
+
+| Permission | Purpose |
+| :--- | :--- |
+| `RECEIVE_SMS` | Listen for incoming `SMS_RECEIVED` broadcasts |
+| `SEND_SMS` | Forward incoming SMS text via `SmsManager` |
+| `RECEIVE_BOOT_COMPLETED` | Restart `SmsForwarderService` automatically on device boot |
+| `FOREGROUND_SERVICE` | Run the persistent background listener service |
+| `FOREGROUND_SERVICE_SPECIAL_USE` | Required foreground service type declaration on Android 14+ (`targetSdkVersion 34`) |
+| `POST_NOTIFICATIONS` | Display the persistent foreground notification on Android 13+ |
+
+> **Android 13+ Sideload Tip**: If SMS permission switches appear disabled under *"Restricted setting"* after installing the APK outside a store, open **App info → ⋮ (top-right) → Allow restricted settings**, then grant `RECEIVE_SMS` and `SEND_SMS`.
+
+---
+
+## Download & Build
+
+Download the signed APK (`Offline-SMS-Forwarder.apk`) directly from [**GitHub Releases**](https://github.com/MrManiesh/Offline-SMS-Forwarder/releases/latest).
+
+To compile, 4-byte align, sign, and verify from the CLI (requires `aapt2`, `javac` JDK 8+, `d8`, `apksigner`, `keytool`, `python3`, `zip`, and Android SDK platform `android-34`):
 
 ```bash
 ./build.sh
 ```
 
-This builds, 4-byte aligns, signs, and verifies `Offline-SMS-Forwarder.apk` in the project root. You can also open the project in Android Studio using the included Gradle files (`settings.gradle`, `build.gradle`, `app/build.gradle`).
+This builds `Offline-SMS-Forwarder.apk` in the project root and verifies the signature with `apksigner verify --verbose`. Standard Gradle files (`settings.gradle`, `build.gradle`, `app/build.gradle`) are also included for Android Studio.
 
-## External Assets
+---
 
-Brand logos (`PNG` and `SVG`) and the `screenshots/` directory are available in [`assets/`](assets/README.md).
+## Project Structure
+
+- `app/src/main/AndroidManifest.xml` — App manifest, permissions, foreground service declaration, and receivers (`com.mrmaniesh.smsforward`, `v1.0`)
+- `app/src/main/java/com/mrmaniesh/smsforward/`
+  - `MainActivity.java` — Configuration UI, runtime permissions, theme switcher, and local log viewer
+  - `SmsForwarderService.java` — Foreground service and persistent notification builder
+  - `SmsReceiver.java` — Incoming `SMS_RECEIVED` broadcast receiver
+  - `SmsForwarder.java` — `SmsManager` formatting and single/multipart SMS sender
+  - `SmsSendStatusReceiver.java` — Carrier send-status logger
+  - `BootReceiver.java` — Boot and package-replace auto-restart receiver
+  - `PermissionHelper.java` — Cross-API permission checks
+  - `PrefsHelper.java` — Local `SharedPreferences` config, theme mode, and activity log store
+- `app/src/main/res/` — Light & Dark theme attributes/styles, frosted card & pill drawables, adaptive Bubble-to-Plane Glide icon, and layout
+- `assets/` — Brand logo (`logo.png`) and `screenshots/` directory
+- `build.sh`, `tools/zipalign.py`, `tools/render_icons.py` — CLI build, 4-byte APK alignment, and icon generation scripts
+
+---
+
+## 🤝 How Offline SMS Forwarder Was Built
+
+**Offline SMS Forwarder** was built by a human + AI tag team:
+
+- **Manish Choudhary (`@MrManiesh`) — Vision & Product Lead**  
+  Defined the offline SMS-only architecture, chose the name and Bubble-to-Plane Glide logo, directed the Light/Dark color system, and drove the `v1.0` release.
+- **Antigravity — Pure-Java Implementation & Build Pipeline**  
+  Wrote the Android Java components, adaptive themes, CLI APK build & 4-byte alignment pipeline, and packaged the `v1.0` GitHub release.
+
+---
+
+<div align="center">
+
+Made with ❤️ by **Manish Choudhary** · [github.com/MrManiesh](https://github.com/MrManiesh)
+
+</div>
