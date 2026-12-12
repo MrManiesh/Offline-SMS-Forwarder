@@ -7,14 +7,14 @@
 <p><em>Air-gapped, SMS-only message forwarding with clean Light &amp; Dark themes</em></p>
 
 <p>
-  <img src="https://img.shields.io/badge/ANDROID-7.0%2B-1F3A52?style=for-the-badge&labelColor=111318" alt="Android 7.0+" />
-  <img src="https://img.shields.io/badge/PURE%20JAVA-NO%20EXTERNAL%20DEPS-1F3A52?style=for-the-badge&labelColor=111318" alt="Pure Java" />
-  <img src="https://img.shields.io/badge/APK-~523%20KB-1F3A52?style=for-the-badge&labelColor=111318" alt="APK ~523 KB" />
+  <img src="https://img.shields.io/badge/ANDROID-7.0%2B-EE3C26?style=for-the-badge&labelColor=111318" alt="Android 7.0+" />
+  <img src="https://img.shields.io/badge/PURE%20JAVA-NO%20EXTERNAL%20DEPS-EE3C26?style=for-the-badge&labelColor=111318" alt="Pure Java" />
+  <img src="https://img.shields.io/badge/APK-~511%20KB-EE3C26?style=for-the-badge&labelColor=111318" alt="APK ~511 KB" />
 </p>
 <p>
-  <img src="https://img.shields.io/badge/INTERNET-NONE%20(100%25%20OFFLINE)-1F3A52?style=for-the-badge&labelColor=111318" alt="100% Offline" />
-  <a href="https://github.com/MrManiesh/Offline-SMS-Forwarder/releases/tag/v1.0">
-    <img src="https://img.shields.io/badge/LATEST%20RELEASE-V1.0-1F3A52?style=for-the-badge&labelColor=111318" alt="Latest Release v1.0" />
+  <img src="https://img.shields.io/badge/INTERNET-NONE%20(100%25%20OFFLINE)-EE3C26?style=for-the-badge&labelColor=111318" alt="100% Offline" />
+  <a href="https://github.com/MrManiesh/Offline-SMS-Forwarder/releases/tag/v1.5">
+    <img src="https://img.shields.io/badge/LATEST%20RELEASE-V1.5-EE3C26?style=for-the-badge&labelColor=111318" alt="Latest Release v1.5" />
   </a>
 </p>
 
@@ -28,7 +28,7 @@
 
 ---
 
-**Offline SMS Forwarder** (`com.mrmaniesh.smsforward`) is a lightweight Android utility written in **pure Java** using standard Android Framework APIs (`Activity`, `Service`, `BroadcastReceiver`, `SmsManager`, `SharedPreferences`) with zero third-party SDKs and **no `INTERNET` permission**. Incoming SMS messages are captured locally and forwarded straight to your target phone number over cellular SMS. Its frosted sky-mist **Light** (`#DCE9F2` / `#F3F6FA`) and deep obsidian **Dark** (`#141C26` / `#0B0E14`) themes adapt to your device or switch live from the header.
+**Offline SMS Forwarder** (`com.mrmaniesh.smsforward`) is a lightweight Android utility written in **pure Java** using standard Android Framework APIs (`Activity`, `Service`, `BroadcastReceiver`, `SmsManager`, `SharedPreferences`) with zero third-party SDKs and **no `INTERNET` permission**. Incoming SMS messages are captured locally and forwarded straight to your target phone number over cellular SMS. Styled with a high-contrast Red, White, and Charcoal **Light** (`#FFFFFF` / `#F4F5F7` / `#EE3C26`) and **Dark** (`#14161B` / `#0B0C0F` / `#EE3C26`) theme, it adapts to your device or switches live from the header. Note: forwarded messages use your SIM's SMS service and may incur carrier charges based on your mobile plan.
 
 ---
 
@@ -131,9 +131,24 @@ This builds `Offline-SMS-Forwarder.apk` in the project root and verifies the sig
 
 ---
 
+## Changelog
+
+### v1.5
+- **New Red, White & Black Theme**: Updated Light (`#FFFFFF` / `#F4F5F7` / `#EE3C26`) and Dark (`#14161B` / `#0B0C0F` / `#EE3C26`) color system inspired by Delhivery Direct.
+- **Updated App Logo**: Applied the Red Bubble + Black Wings on White Bubble-to-Plane Glide icon across adaptive/legacy launcher mipmaps and GitHub assets.
+- **Carrier SMS Charge Warning**: Added a visible warning banner on both the main screen and About screen noting that standard/international carrier SMS rates may apply.
+
+### v1.0
+- **100% Offline SMS Forwarding**: Forward incoming SMS messages (`SMS_RECEIVED`) using `SmsManager` without declaring `INTERNET`.
+- **Foreground Service & Boot Auto-Restart**: Persistent notification (`SmsForwarderService`) and `BootReceiver` auto-start after reboot.
+- **Multipart & Delivery Logging**: Reconstructs multipart incoming PDUs, divides long outgoing SMS, and logs carrier send status locally.
+- **In-App Guides & Themes**: Added About & Use Cases screen, Android 13+ restricted-settings visual permission guide dialog, and live Auto/Light/Dark theme toggle.
+
+---
+
 ## Project Structure
 
-- `app/src/main/AndroidManifest.xml` — App manifest, permissions, foreground service declaration, and receivers (`com.mrmaniesh.smsforward`, `v1.0`)
+- `app/src/main/AndroidManifest.xml` — App manifest, permissions, foreground service declaration, and receivers (`com.mrmaniesh.smsforward`, `v1.5`)
 - `app/src/main/java/com/mrmaniesh/smsforward/`
   - `MainActivity.java` — Configuration UI, runtime permissions, theme switcher, and local log viewer
   - `AboutActivity.java` — App info and common SMS forwarding use cases screen
@@ -145,7 +160,7 @@ This builds `Offline-SMS-Forwarder.apk` in the project root and verifies the sig
   - `BootReceiver.java` — Boot and package-replace auto-restart receiver
   - `PermissionHelper.java` — Cross-API permission checks
   - `PrefsHelper.java` — Local `SharedPreferences` config, theme mode, and activity log store
-- `app/src/main/res/` — Light & Dark theme attributes/styles, frosted card & pill drawables, adaptive Bubble-to-Plane Glide icon, `dialog_permission_guide.xml`, and `img_permission_guide.jpg`
+- `app/src/main/res/` — Light & Dark theme attributes/styles, frosted card & warning/pill drawables, Red/White/Black Bubble-to-Plane Glide icon, `dialog_permission_guide.xml`, and `img_permission_guide.jpg`
 - `assets/` — Brand logo (`logo.png`) and `screenshots/` directory
 - `build.sh`, `tools/zipalign.py`, `tools/render_icons.py` — CLI build, 4-byte APK alignment, and icon generation scripts
 

@@ -16,4 +16,6 @@
     <string name="status_running">Service Status: RUNNING</string>
     <string name="status_stopped">Service Status: STOPPED</string>
     <string name="no_logs">No forwarded SMS activity yet.</string>
+    <string name="sms_charge_warning_title">Carrier SMS Charges May Apply</string>
+    <string name="sms_charge_warning_body">This app forwards messages using your SIM\'s SMS service. Each forwarded message may be billed according to your mobile carrier plan.</string>
 </resources>
