@@ -9,12 +9,12 @@
 <p>
   <img src="https://img.shields.io/badge/ANDROID-7.0%2B-EE3C26?style=for-the-badge&labelColor=111318" alt="Android 7.0+" />
   <img src="https://img.shields.io/badge/PURE%20JAVA-NO%20EXTERNAL%20DEPS-EE3C26?style=for-the-badge&labelColor=111318" alt="Pure Java" />
-  <img src="https://img.shields.io/badge/APK-~511%20KB-EE3C26?style=for-the-badge&labelColor=111318" alt="APK ~511 KB" />
+  <img src="https://img.shields.io/badge/APK-~956%20KB-EE3C26?style=for-the-badge&labelColor=111318" alt="APK ~956 KB" />
 </p>
 <p>
-  <img src="https://img.shields.io/badge/INTERNET-NONE%20(100%25%20OFFLINE)-EE3C26?style=for-the-badge&labelColor=111318" alt="100% Offline" />
-  <a href="https://github.com/MrManiesh/Offline-SMS-Forwarder/releases/tag/v1.5">
-    <img src="https://img.shields.io/badge/LATEST%20RELEASE-V1.5-EE3C26?style=for-the-badge&labelColor=111318" alt="Latest Release v1.5" />
+  <img src="https://img.shields.io/badge/RELAY-SMS%20%26%20GMAIL%20SMTP-EE3C26?style=for-the-badge&labelColor=111318" alt="SMS and Gmail SMTP" />
+  <a href="https://github.com/MrManiesh/Offline-SMS-Forwarder/releases/tag/v2.0">
+    <img src="https://img.shields.io/badge/LATEST%20RELEASE-V2.0-EE3C26?style=for-the-badge&labelColor=111318" alt="Latest Release v2.0" />
   </a>
 </p>
 
@@ -28,7 +28,7 @@
 
 ---
 
-**Offline SMS Forwarder** (`com.mrmaniesh.smsforward`) is a lightweight Android utility written in **pure Java** using standard Android Framework APIs (`Activity`, `Service`, `BroadcastReceiver`, `SmsManager`, `SharedPreferences`) with zero third-party SDKs and **no `INTERNET` permission**. Incoming SMS messages are captured locally and forwarded straight to your target phone number over cellular SMS. Styled with a high-contrast Red, White, and Charcoal **Light** (`#FFFFFF` / `#F4F5F7` / `#EE3C26`) and **Dark** (`#14161B` / `#0B0C0F` / `#EE3C26`) theme, it adapts to your device or switches live from the header. Note: forwarded messages use your SIM's SMS service and may incur carrier charges based on your mobile plan.
+**Offline SMS Forwarder** (`com.mrmaniesh.smsforward`) is a lightweight Android utility written in **pure Java** using standard Android Framework APIs (`Activity`, `Service`, `BroadcastReceiver`, `SmsManager`, `SSLSocket`, `SharedPreferences`) with zero third-party SDKs. Incoming SMS messages can be forwarded over cellular SMS (works completely offline), via Gmail SMTP (`Sender Gmail ID`, `App Password`, and required `Forward to email`), or both together when online—choose whichever mode(s) you want. Styled with a high-contrast Red, White, and Charcoal **Light** (`#FFFFFF` / `#F4F5F7` / `#EE3C26`) and **Dark** (`#14161B` / `#0B0C0F` / `#EE3C26`) theme, it adapts to your device or switches live from the header. Note: SMS forwarding uses your SIM's SMS service and may incur carrier charges based on your mobile plan, while Email forwarding requires an active internet connection.
 
 ---
 
@@ -71,18 +71,19 @@
 | Component | Trigger / API | Responsibility |
 | :--- | :--- | :--- |
 | **`SmsForwarderService`** | `startForegroundService` / `START_STICKY` | Maintains a persistent, non-dismissible notification (`specialUse` FGS type on Android 14+) so the process stays alive in the background |
-| **`SmsReceiver`** | `android.provider.Telephony.SMS_RECEIVED` | Extracts incoming PDUs via `Telephony.Sms.Intents.getMessagesFromIntent()`, merges multipart bodies per sender, and invokes forwarding |
+| **`SmsReceiver`** | `android.provider.Telephony.SMS_RECEIVED` | Extracts incoming PDUs via `Telephony.Sms.Intents.getMessagesFromIntent()`, merges multipart bodies per sender, and triggers SMS and/or Email forwarding |
 | **`SmsForwarder`** | `SmsManager` (`divideMessage` + send) | Formats `"From: <sender>\n<body>"` and sends single or multipart SMS directly to the saved target phone number |
+| **`EmailForwarder`** | `SSLSocket` (`smtp.gmail.com:465`) | Sends UTF-8 emails asynchronously over TLS using your Gmail ID and 16-character App Password (with built-in test email support) |
 | **`SmsSendStatusReceiver`** | Explicit immutable `PendingIntent` | Receives carrier send results (`Activity.RESULT_OK` or `SmsManager.RESULT_ERROR_*`) and appends them to the local activity log |
-| **`BootReceiver`** | `BOOT_COMPLETED` / `QUICKBOOT_POWERON` / `MY_PACKAGE_REPLACED` | Automatically restarts `SmsForwarderService` after reboot or app upgrade when forwarding is enabled and SMS permissions are granted |
-| **`MainActivity`** | Launcher `Activity` | Manages target number setup, runtime permission prompts, service toggle, live Light/Dark/Auto theme switching, and local activity logs |
+| **`BootReceiver`** | `BOOT_COMPLETED` / `QUICKBOOT_POWERON` / `MY_PACKAGE_REPLACED` | Automatically restarts `SmsForwarderService` after reboot or app upgrade when forwarding is enabled and required SMS permissions are granted |
+| **`MainActivity`** | Launcher `Activity` | Manages SMS & Gmail channel toggles, target inputs, test email, runtime permission prompts, live theme switching, and local activity logs |
 | **`AboutActivity`** | Secondary `Activity` | Displays app identity, offline permission guarantee, and common SMS forwarding use cases |
 
 ---
 
 ## Highlights
 
-- **100% Offline by Design**: Declares zero network permissions (`INTERNET` is omitted completely) and never touches external servers or telemetry.
+- **Dual Relay (SMS & Gmail Email)**: Forward incoming SMS offline via cellular SIM (`SmsManager`), via Gmail SMTP (`smtp.gmail.com:465`), or both at once—with zero third-party SDKs or telemetry.
 - **Multipart SMS Preservation**: Incoming long messages arriving across multiple PDUs are reconstructed per sender before forwarding, and long outgoing payloads are cleanly divided via `SmsManager.divideMessage()`.
 - **Persistent Foreground Service**: Uses a low-importance `NotificationChannel` with `setOngoing(true)` and `FOREGROUND_SERVICE_SPECIAL_USE` compliance for Android 14+.
 - **Boot Auto-Restart**: Resumes background readiness automatically after device restarts without manual intervention.
@@ -97,6 +98,8 @@
 | :--- | :--- |
 | `RECEIVE_SMS` | Listen for incoming `SMS_RECEIVED` broadcasts |
 | `SEND_SMS` | Forward incoming SMS text via `SmsManager` |
+| `INTERNET` | Connect to `smtp.gmail.com:465` over TLS when Email forwarding is enabled |
+| `ACCESS_NETWORK_STATE` | Check active internet connectivity before sending Gmail SMTP requests |
 | `RECEIVE_BOOT_COMPLETED` | Restart `SmsForwarderService` automatically on device boot |
 | `FOREGROUND_SERVICE` | Run the persistent background listener service |
 | `FOREGROUND_SERVICE_SPECIAL_USE` | Required foreground service type declaration on Android 14+ (`targetSdkVersion 34`) |
@@ -113,6 +116,19 @@ When sideloading the APK outside Google Play, Android blocks `RECEIVE_SMS` and `
 
 <p align="center">
   <img src="assets/screenshots/permission-guide.jpg" width="320" alt="How to Allow SMS Permissions Guide" />
+</p>
+
+## How to Get a Gmail App Password
+
+To forward SMS to an email inbox via Gmail, Google requires **2-Step Verification** and a **16-character App Password** (your regular Gmail login password will not work). You can also view this guide anytime inside the app via **How to Get Gmail App Password?**:
+
+1. Open [myaccount.google.com](https://myaccount.google.com) and go to **Security**.
+2. Turn **2-Step Verification** **ON** if it is not already enabled.
+3. Search for **App passwords** in your Google Account settings (or open [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords)).
+4. Enter a label (such as `SMS Forwarder`), click **Create**, and paste the generated 16-character App Password into the app.
+
+<p align="center">
+  <img src="assets/screenshots/gmail-app-password-guide.jpg" width="320" alt="How to Get a Gmail App Password Guide" />
 </p>
 
 ---
@@ -133,6 +149,14 @@ This builds `Offline-SMS-Forwarder.apk` in the project root and verifies the sig
 
 ## Changelog
 
+### v2.0
+- **Redesigned 3-Tab Floating Pill UI**: Replaced the single long scrolling screen with clean **Home**, **Setup** (`SMS` · `Email` · `Permissions` segmented tabs), and **Activity** views using the Red, White, and Charcoal Light & Dark palettes.
+- **Gmail Email Forwarding**: Forward incoming SMS via Gmail SMTP (`smtp.gmail.com:465`) using your Sender Gmail ID, 16-character App Password, and required Forward To email address, plus a **Send Test** verifier.
+- **Independent Channel Toggles**: Choose SMS-only (works offline), Email-only (requires internet), or both running together when online.
+- **Internet & Relay Mode Notice**: Added clear in-app banners explaining offline SMS behavior vs. active-internet requirement for Email forwarding.
+- **Gmail App Password Guide**: Added an in-app visual 4-step guide (`How to Get Gmail App Password?`) and direct Google Security shortcut.
+- **Consistent In-Place Updates**: Updated `build.sh` to reuse a persistent signing keystore outside `build/` so future APK updates install cleanly without uninstalling.
+
 ### v1.5
 - **New Red, White & Black Theme**: Updated Light (`#FFFFFF` / `#F4F5F7` / `#EE3C26`) and Dark (`#14161B` / `#0B0C0F` / `#EE3C26`) color system inspired by Delhivery Direct.
 - **Updated App Logo**: Applied the Red Bubble + Black Wings on White Bubble-to-Plane Glide icon across adaptive/legacy launcher mipmaps and GitHub assets.
@@ -148,19 +172,20 @@ This builds `Offline-SMS-Forwarder.apk` in the project root and verifies the sig
 
 ## Project Structure
 
-- `app/src/main/AndroidManifest.xml` — App manifest, permissions, foreground service declaration, and receivers (`com.mrmaniesh.smsforward`, `v1.5`)
+- `app/src/main/AndroidManifest.xml` — App manifest, permissions, foreground service declaration, and receivers (`com.mrmaniesh.smsforward`, `v2.0`)
 - `app/src/main/java/com/mrmaniesh/smsforward/`
-  - `MainActivity.java` — Configuration UI, runtime permissions, theme switcher, and local log viewer
+  - `MainActivity.java` — 3-tab floating pill UI (`Home`, `Setup`, `Activity`), segmented setup views, theme switcher, and guide dialogs
   - `AboutActivity.java` — App info and common SMS forwarding use cases screen
   - `ThemeHelper.java` — Shared Light/Dark/System theme applicator
   - `SmsForwarderService.java` — Foreground service and persistent notification builder
   - `SmsReceiver.java` — Incoming `SMS_RECEIVED` broadcast receiver
   - `SmsForwarder.java` — `SmsManager` formatting and single/multipart SMS sender
+  - `EmailForwarder.java` — Pure-Java Gmail SMTP-over-SSL forwarder and test email helper
   - `SmsSendStatusReceiver.java` — Carrier send-status logger
   - `BootReceiver.java` — Boot and package-replace auto-restart receiver
   - `PermissionHelper.java` — Cross-API permission checks
   - `PrefsHelper.java` — Local `SharedPreferences` config, theme mode, and activity log store
-- `app/src/main/res/` — Light & Dark theme attributes/styles, frosted card & warning/pill drawables, Red/White/Black Bubble-to-Plane Glide icon, `dialog_permission_guide.xml`, and `img_permission_guide.jpg`
+- `app/src/main/res/` — Light & Dark theme attributes/styles, frosted card & warning/pill drawables, Red/White/Black Bubble-to-Plane Glide icon, guide dialogs, and guide images (`img_permission_guide.jpg`, `img_gmail_guide.jpg`)
 - `assets/` — Brand logo (`logo.png`) and `screenshots/` directory
 - `build.sh`, `tools/zipalign.py`, `tools/render_icons.py` — CLI build, 4-byte APK alignment, and icon generation scripts
 

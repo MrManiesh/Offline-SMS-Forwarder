@@ -8,7 +8,7 @@ BUILD_DIR="$PROJECT_DIR/build"
 GEN_DIR="$BUILD_DIR/gen"
 OBJ_DIR="$BUILD_DIR/obj"
 DEX_DIR="$BUILD_DIR/dex"
-KEYSTORE="$BUILD_DIR/debug.keystore"
+KEYSTORE="${KEYSTORE:-$HOME/.android/smsforwarder.keystore}"
 FINAL_APK="$PROJECT_DIR/Offline-SMS-Forwarder.apk"
 
 if [ ! -f "$ANDROID_JAR" ]; then
@@ -56,16 +56,20 @@ zip -j "$BUILD_DIR/with_dex.apk" "$DEX_DIR/classes.dex" >/dev/null
 python3 "$PROJECT_DIR/tools/zipalign.py" "$BUILD_DIR/with_dex.apk" "$BUILD_DIR/aligned.apk"
 
 echo "[6/6] Signing and verifying APK..."
-keytool -genkeypair \
-    -v \
-    -keystore "$KEYSTORE" \
-    -storepass android \
-    -keypass android \
-    -alias androiddebugkey \
-    -keyalg RSA \
-    -keysize 2048 \
-    -validity 10000 \
-    -dname "CN=Offline SMS Forwarder,O=Android,C=US" >/dev/null 2>&1
+mkdir -p "$(dirname "$KEYSTORE")"
+if [ ! -f "$KEYSTORE" ]; then
+    echo "Generating persistent signing keystore at $KEYSTORE..."
+    keytool -genkeypair \
+        -v \
+        -keystore "$KEYSTORE" \
+        -storepass android \
+        -keypass android \
+        -alias androiddebugkey \
+        -keyalg RSA \
+        -keysize 2048 \
+        -validity 10000 \
+        -dname "CN=Offline SMS Forwarder,O=Android,C=US" >/dev/null 2>&1
+fi
 
 apksigner sign \
     --ks "$KEYSTORE" \
@@ -75,5 +79,5 @@ apksigner sign \
     --out "$FINAL_APK" \
     "$BUILD_DIR/aligned.apk"
 
-apksigner verify --verbose "$FINAL_APK"
+apksigner verify --verbose --print-certs "$FINAL_APK"
 echo "Build complete: $FINAL_APK"

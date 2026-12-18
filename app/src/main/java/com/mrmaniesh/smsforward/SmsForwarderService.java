@@ -124,10 +124,21 @@ public class SmsForwarderService extends Service {
     }
 
     private Notification buildPersistentNotification() {
+        boolean smsOn = PrefsHelper.isSmsChannelEnabled(this);
+        boolean emailOn = PrefsHelper.isEmailChannelEnabled(this);
         String targetNumber = PrefsHelper.getTargetNumber(this);
-        String contentText = TextUtils.isEmpty(targetNumber)
-                ? getString(R.string.notification_text_waiting)
-                : getString(R.string.notification_text_forwarding, targetNumber);
+        String targetEmail = PrefsHelper.getEffectiveEmailRecipient(this);
+
+        String contentText;
+        if (smsOn && emailOn && !TextUtils.isEmpty(targetNumber) && !TextUtils.isEmpty(targetEmail)) {
+            contentText = getString(R.string.notification_text_both, targetNumber, targetEmail);
+        } else if (smsOn && !TextUtils.isEmpty(targetNumber)) {
+            contentText = getString(R.string.notification_text_forwarding, targetNumber);
+        } else if (emailOn && !TextUtils.isEmpty(targetEmail)) {
+            contentText = getString(R.string.notification_text_email, targetEmail);
+        } else {
+            contentText = getString(R.string.notification_text_waiting);
+        }
 
         Intent openAppIntent = new Intent(this, MainActivity.class);
         openAppIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);

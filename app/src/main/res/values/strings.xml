@@ -5,9 +5,17 @@
     <string name="notification_channel_description">Keeps the offline SMS forwarder running in the background.</string>
     <string name="notification_title">Offline SMS Forwarder Active</string>
     <string name="notification_text_waiting">Listening for incoming SMS. Target not set.</string>
-    <string name="notification_text_forwarding">Listening and forwarding SMS to %1$s</string>
+    <string name="notification_text_forwarding">Forwarding SMS to %1$s</string>
+    <string name="notification_text_email">Forwarding SMS to email %1$s</string>
+    <string name="notification_text_both">Forwarding SMS to %1$s &amp; %2$s</string>
     <string name="target_number_hint">Target phone number (e.g. +15551234567)</string>
+    <string name="gmail_address_hint">Sender Gmail ID (required, e.g. you@gmail.com)</string>
+    <string name="gmail_password_hint">16-char Gmail App Password (required)</string>
+    <string name="email_recipient_hint">Forward to email (required, e.g. inbox@gmail.com)</string>
     <string name="save_number">Save Number</string>
+    <string name="save_email">Save Email</string>
+    <string name="test_email">Send Test</string>
+    <string name="gmail_guide_btn">How to Get Gmail App Password?</string>
     <string name="start_service">Start Forwarding</string>
     <string name="stop_service">Stop Forwarding</string>
     <string name="grant_permissions">Grant Required Permissions</string>
@@ -17,5 +25,7 @@
     <string name="status_stopped">Service Status: STOPPED</string>
     <string name="no_logs">No forwarded SMS activity yet.</string>
     <string name="sms_charge_warning_title">Carrier SMS Charges May Apply</string>
-    <string name="sms_charge_warning_body">This app forwards messages using your SIM\'s SMS service. Each forwarded message may be billed according to your mobile carrier plan.</string>
+    <string name="sms_charge_warning_body">SMS forwarding uses your SIM\'s cellular SMS service (works offline) and may be billed according to your carrier plan.</string>
+    <string name="internet_mode_info_title">Internet &amp; Relay Modes</string>
+    <string name="internet_mode_info_body">• Email forwarding requires an active internet connection—make sure Wi-Fi or mobile data is turned on.\n• SMS forwarding works even when you are offline.\n• When online, SMS and Email work together. Choose either one or both below.</string>
 </resources>

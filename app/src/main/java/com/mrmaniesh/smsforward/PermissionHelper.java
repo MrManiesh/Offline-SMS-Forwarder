@@ -35,6 +35,16 @@ public final class PermissionHelper {
         return hasReceiveSmsPermission(context) && hasSendSmsPermission(context);
     }
 
+    public static boolean hasRequiredPermissionsForActiveChannels(Context context) {
+        if (!hasReceiveSmsPermission(context)) {
+            return false;
+        }
+        if (PrefsHelper.isSmsChannelEnabled(context) && !hasSendSmsPermission(context)) {
+            return false;
+        }
+        return true;
+    }
+
     public static boolean hasAllRequiredPermissions(Context context) {
         return hasSmsPermissions(context) && hasNotificationPermission(context);
     }

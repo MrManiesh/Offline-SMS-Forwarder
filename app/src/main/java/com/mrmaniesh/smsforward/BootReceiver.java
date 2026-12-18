@@ -34,7 +34,7 @@ public class BootReceiver extends BroadcastReceiver {
             return;
         }
 
-        if (!PermissionHelper.hasSmsPermissions(context)) {
+        if (!PermissionHelper.hasRequiredPermissionsForActiveChannels(context)) {
             Log.w(TAG, "SMS permissions missing; cannot auto-start service on " + action);
             PrefsHelper.appendLog(context, "Boot auto-start skipped: missing SMS permissions.");
             return;

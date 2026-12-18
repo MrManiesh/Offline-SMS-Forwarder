@@ -13,7 +13,7 @@ import java.util.Map;
 
 /**
  * BroadcastReceiver that listens for incoming SMS_RECEIVED broadcasts,
- * extracts the sender and full message body, and triggers SMS forwarding.
+ * extracts the sender and full message body, and triggers SMS and/or Email forwarding.
  */
 public class SmsReceiver extends BroadcastReceiver {
 
@@ -67,11 +67,25 @@ public class SmsReceiver extends BroadcastReceiver {
             bodyBuilder.append(bodyPart);
         }
 
-        for (Map.Entry<String, StringBuilder> entry : groupedBodies.entrySet()) {
-            String sender = entry.getKey();
-            String fullBody = entry.getValue().toString();
-            Log.i(TAG, "Received SMS from " + sender + " (length=" + fullBody.length() + ")");
-            SmsForwarder.forwardSms(context, sender, fullBody);
+        if (groupedBodies.isEmpty()) {
+            return;
+        }
+
+        boolean forwardViaSms = PrefsHelper.isSmsChannelEnabled(context);
+        boolean forwardViaEmail = PrefsHelper.isEmailChannelEnabled(context);
+
+        if (forwardViaSms) {
+            for (Map.Entry<String, StringBuilder> entry : groupedBodies.entrySet()) {
+                String sender = entry.getKey();
+                String fullBody = entry.getValue().toString();
+                Log.i(TAG, "Forwarding SMS from " + sender + " (length=" + fullBody.length() + ")");
+                SmsForwarder.forwardSms(context, sender, fullBody);
+            }
+        }
+
+        if (forwardViaEmail) {
+            PendingResult pendingResult = goAsync();
+            EmailForwarder.forwardBatchAsync(context, groupedBodies, pendingResult);
         }
     }
 }

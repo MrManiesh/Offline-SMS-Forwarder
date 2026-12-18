@@ -90,7 +90,7 @@
                 android:paddingTop="4dp"
                 android:paddingEnd="12dp"
                 android:paddingBottom="4dp"
-                android:text="100% OFFLINE • NO INTERNET PERMISSION"
+                android:text="SMS-ONLY OFFLINE OR GMAIL SMTP RELAY"
                 android:textColor="?attr/zvBadgeSuccessText"
                 android:textSize="11sp"
                 android:textStyle="bold" />
@@ -101,7 +101,7 @@
                 android:layout_marginTop="12dp"
                 android:gravity="center"
                 android:lineSpacingMultiplier="1.25"
-                android:text="Forwards incoming SMS messages directly to another phone using cellular SMS only, keeping everything private on your device."
+                android:text="Forwards incoming SMS messages directly to another phone via cellular SMS (works offline) and/or to your email inbox via Gmail SMTP."
                 android:textColor="?attr/zvTextSecondary"
                 android:textSize="13sp" />
         </LinearLayout>
@@ -133,6 +133,36 @@
                 android:lineSpacingMultiplier="1.2"
                 android:text="@string/sms_charge_warning_body"
                 android:textColor="?attr/zvBadgeWarnText"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <!-- Internet & Relay Mode Info Banner -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_banner_info"
+            android:orientation="vertical"
+            android:paddingStart="16dp"
+            android:paddingTop="14dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="14dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/internet_mode_info_title"
+                android:textColor="?attr/zvTextPrimary"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:lineSpacingMultiplier="1.25"
+                android:text="@string/internet_mode_info_body"
+                android:textColor="?attr/zvTextSecondary"
                 android:textSize="12sp" />
         </LinearLayout>
 

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.mrmaniesh.smsforward"
-    android:versionCode="2"
-    android:versionName="1.5">
+    android:versionCode="3"
+    android:versionName="2.0">
 
     <uses-sdk
         android:minSdkVersion="24"
@@ -14,9 +14,13 @@
         android:name="android.hardware.telephony"
         android:required="false" />
 
-    <!-- Required SMS permissions (offline only; NO INTERNET permission declared) -->
+    <!-- Required SMS permissions -->
     <uses-permission android:name="android.permission.RECEIVE_SMS" />
     <uses-permission android:name="android.permission.SEND_SMS" />
+
+    <!-- Required for forwarding SMS via Gmail SMTP (when Email forwarding is enabled) -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!-- Required to restart the foreground service after device boot -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
@@ -58,7 +62,7 @@
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Keeps the offline SMS forwarding service active in the background without internet access." />
+                android:value="Keeps the SMS forwarding listener active in the background for SMS and Gmail forwarding." />
         </service>
 
         <!-- Broadcast Receiver for incoming SMS messages -->
