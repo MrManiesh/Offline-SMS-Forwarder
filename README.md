@@ -9,12 +9,12 @@
 <p>
   <img src="https://img.shields.io/badge/ANDROID-7.0%2B-EE3C26?style=for-the-badge&labelColor=111318" alt="Android 7.0+" />
   <img src="https://img.shields.io/badge/PURE%20JAVA-NO%20EXTERNAL%20DEPS-EE3C26?style=for-the-badge&labelColor=111318" alt="Pure Java" />
-  <img src="https://img.shields.io/badge/APK-~956%20KB-EE3C26?style=for-the-badge&labelColor=111318" alt="APK ~956 KB" />
+  <img src="https://img.shields.io/badge/APK-~972%20KB-EE3C26?style=for-the-badge&labelColor=111318" alt="APK ~972 KB" />
 </p>
 <p>
   <img src="https://img.shields.io/badge/RELAY-SMS%20%26%20GMAIL%20SMTP-EE3C26?style=for-the-badge&labelColor=111318" alt="SMS and Gmail SMTP" />
-  <a href="https://github.com/MrManiesh/Offline-SMS-Forwarder/releases/tag/v2.0">
-    <img src="https://img.shields.io/badge/LATEST%20RELEASE-V2.0-EE3C26?style=for-the-badge&labelColor=111318" alt="Latest Release v2.0" />
+  <a href="https://github.com/MrManiesh/Offline-SMS-Forwarder/releases/tag/v3.0">
+    <img src="https://img.shields.io/badge/LATEST%20RELEASE-V3.0-EE3C26?style=for-the-badge&labelColor=111318" alt="Latest Release v3.0" />
   </a>
 </p>
 
@@ -149,6 +149,12 @@ This builds `Offline-SMS-Forwarder.apk` in the project root and verifies the sig
 
 ## Changelog
 
+### v3.0
+- **Smart Filtering & OTP/Banking Mode**: Filter incoming SMS by **All SMS**, **OTP & Banking Only**, or **Custom Keywords**, plus block-words (`Exclude`), sender **Whitelist / Blacklist**, and automatic `[OTP: <code>]` header/subject highlighting.
+- **Dual-SIM Support**: Filter incoming SMS by **Both SIMs**, **SIM 1 Only**, or **SIM 2 Only**, choose the outgoing SIM (**System Default**, **Same as Incoming**, **SIM 1**, or **SIM 2**), and tag `{sim}` in forwarded messages.
+- **Multiple Targets & Smart Channel Routing**: Forward to multiple comma-separated phone numbers and email addresses, with routing modes such as `OTP/Bank → SMS + Email, Others → Email Only`.
+- **Custom Message Format & Send Test SMS**: Customize templates with `{sender}`, `{body}`, `{sim}`, `{time}`, and `{otp}` placeholders (with quick presets and live preview), plus a **Send Test** button in `Setup → SMS`.
+
 ### v2.0
 - **Redesigned 3-Tab Floating Pill UI**: Replaced the single long scrolling screen with clean **Home**, **Setup** (`SMS` · `Email` · `Permissions` segmented tabs), and **Activity** views using the Red, White, and Charcoal Light & Dark palettes.
 - **Gmail Email Forwarding**: Forward incoming SMS via Gmail SMTP (`smtp.gmail.com:465`) using your Sender Gmail ID, 16-character App Password, and required Forward To email address, plus a **Send Test** verifier.
@@ -172,15 +178,17 @@ This builds `Offline-SMS-Forwarder.apk` in the project root and verifies the sig
 
 ## Project Structure
 
-- `app/src/main/AndroidManifest.xml` — App manifest, permissions, foreground service declaration, and receivers (`com.mrmaniesh.smsforward`, `v2.0`)
+- `app/src/main/AndroidManifest.xml` — App manifest, permissions, foreground service declaration, and receivers (`com.mrmaniesh.smsforward`, `v3.0`)
 - `app/src/main/java/com/mrmaniesh/smsforward/`
   - `MainActivity.java` — 3-tab floating pill UI (`Home`, `Setup`, `Activity`), segmented setup views, theme switcher, and guide dialogs
   - `AboutActivity.java` — App info and common SMS forwarding use cases screen
   - `ThemeHelper.java` — Shared Light/Dark/System theme applicator
   - `SmsForwarderService.java` — Foreground service and persistent notification builder
   - `SmsReceiver.java` — Incoming `SMS_RECEIVED` broadcast receiver
-  - `SmsForwarder.java` — `SmsManager` formatting and single/multipart SMS sender
-  - `EmailForwarder.java` — Pure-Java Gmail SMTP-over-SSL forwarder and test email helper
+  - `SmsForwarder.java` — `SmsManager` multi-target & Dual-SIM SMS sender + `sendTestSms`
+  - `EmailForwarder.java` — Pure-Java Gmail SMTP-over-SSL multi-recipient forwarder and test email helper
+  - `MessageRules.java` — Filtering (`All`, `OTP & Bank`, `Keywords`, whitelist/blacklist), OTP extraction, routing, and template formatting
+  - `SimHelper.java` — Dual-SIM slot/carrier detection and per-SIM `SmsManager` selection
   - `SmsSendStatusReceiver.java` — Carrier send-status logger
   - `BootReceiver.java` — Boot and package-replace auto-restart receiver
   - `PermissionHelper.java` — Cross-API permission checks

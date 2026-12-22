@@ -12,7 +12,9 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.text.Editable;
 import android.text.TextUtils;
+import android.text.TextWatcher;
 import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
@@ -26,9 +28,11 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.util.List;
+
 /**
  * Main screen with 3-tab floating pill navigation (Home, Setup, Activity)
- * and segmented setup views for SMS, Email (Gmail), and Permissions.
+ * and segmented setup views for SMS, Email, Rules (Filters/Dual-SIM/Routing/Format), and Perms.
  */
 public class MainActivity extends Activity {
 
@@ -41,7 +45,8 @@ public class MainActivity extends Activity {
 
     private static final int SETUP_SMS = 0;
     private static final int SETUP_EMAIL = 1;
-    private static final int SETUP_PERMISSIONS = 2;
+    private static final int SETUP_RULES = 2;
+    private static final int SETUP_PERMISSIONS = 3;
 
     private static final String STATE_TAB = "state_tab";
     private static final String STATE_SETUP_SECTION = "state_setup_section";
@@ -83,15 +88,18 @@ public class MainActivity extends Activity {
     // Setup segments & sections
     private Button segSms;
     private Button segEmail;
+    private Button segRules;
     private Button segPermissions;
     private LinearLayout sectionSetupSms;
     private LinearLayout sectionSetupEmail;
+    private LinearLayout sectionSetupRules;
     private LinearLayout sectionSetupPermissions;
 
     // Setup: SMS
     private EditText etTargetNumber;
     private TextView tvCurrentTarget;
     private Button btnSaveNumber;
+    private Button btnTestSms;
 
     // Setup: Email
     private TextView tvCurrentEmail;
@@ -102,11 +110,43 @@ public class MainActivity extends Activity {
     private Button btnTestEmail;
     private Button btnGmailGuide;
 
+    // Setup: Rules - Filters
+    private Button btnFilterAll;
+    private Button btnFilterOtpBank;
+    private Button btnFilterKeywords;
+    private EditText etIncludeKeywords;
+    private EditText etExcludeKeywords;
+    private Button btnSenderAll;
+    private Button btnSenderWhitelist;
+    private Button btnSenderBlacklist;
+    private EditText etSenderList;
+    private Switch swHighlightOtp;
+    private Button btnSaveFilters;
+
+    // Setup: Rules - Dual-SIM & Routing
+    private TextView tvActiveSimsInfo;
+    private Button btnInSimAll;
+    private Button btnInSim1;
+    private Button btnInSim2;
+    private Button btnOutgoingSimMode;
+    private Button btnChannelRouting;
+    private TextView tvChannelRoutingDesc;
+    private Button btnSaveRouting;
+
+    // Setup: Rules - Custom Message Format
+    private Button btnPresetDefault;
+    private Button btnPresetSimTime;
+    private Button btnPresetOtpFirst;
+    private EditText etMessageTemplate;
+    private TextView tvTemplatePreview;
+    private Button btnSaveTemplate;
+
     // Setup: Permissions
     private TextView tvPermReceiveBadge;
     private TextView tvPermSendBadge;
     private LinearLayout layoutPermNotifRow;
     private TextView tvPermNotifBadge;
+    private TextView tvPermPhoneStateBadge;
     private Button btnGrantPermissions;
     private Button btnOpenSettings;
     private Button btnPermissionGuide;
@@ -126,6 +166,12 @@ public class MainActivity extends Activity {
     private boolean suppressSwitchCallbacks = false;
     private int activeTab = TAB_HOME;
     private int activeSetupSection = SETUP_SMS;
+
+    private int pendingFilterMode = MessageRules.FILTER_ALL;
+    private int pendingSenderMode = MessageRules.SENDER_ALL;
+    private int pendingIncomingSimFilter = SimHelper.INCOMING_SIM_ALL;
+    private int pendingOutgoingSimMode = SimHelper.OUTGOING_SIM_DEFAULT;
+    private int pendingChannelRouting = MessageRules.ROUTING_USE_SWITCHES;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -240,14 +286,17 @@ public class MainActivity extends Activity {
 
         segSms = findViewById(R.id.segSms);
         segEmail = findViewById(R.id.segEmail);
+        segRules = findViewById(R.id.segRules);
         segPermissions = findViewById(R.id.segPermissions);
         sectionSetupSms = findViewById(R.id.sectionSetupSms);
         sectionSetupEmail = findViewById(R.id.sectionSetupEmail);
+        sectionSetupRules = findViewById(R.id.sectionSetupRules);
         sectionSetupPermissions = findViewById(R.id.sectionSetupPermissions);
 
         etTargetNumber = findViewById(R.id.etTargetNumber);
         tvCurrentTarget = findViewById(R.id.tvCurrentTarget);
         btnSaveNumber = findViewById(R.id.btnSaveNumber);
+        btnTestSms = findViewById(R.id.btnTestSms);
 
         tvCurrentEmail = findViewById(R.id.tvCurrentEmail);
         etGmailAddress = findViewById(R.id.etGmailAddress);
@@ -257,10 +306,39 @@ public class MainActivity extends Activity {
         btnTestEmail = findViewById(R.id.btnTestEmail);
         btnGmailGuide = findViewById(R.id.btnGmailGuide);
 
+        btnFilterAll = findViewById(R.id.btnFilterAll);
+        btnFilterOtpBank = findViewById(R.id.btnFilterOtpBank);
+        btnFilterKeywords = findViewById(R.id.btnFilterKeywords);
+        etIncludeKeywords = findViewById(R.id.etIncludeKeywords);
+        etExcludeKeywords = findViewById(R.id.etExcludeKeywords);
+        btnSenderAll = findViewById(R.id.btnSenderAll);
+        btnSenderWhitelist = findViewById(R.id.btnSenderWhitelist);
+        btnSenderBlacklist = findViewById(R.id.btnSenderBlacklist);
+        etSenderList = findViewById(R.id.etSenderList);
+        swHighlightOtp = findViewById(R.id.swHighlightOtp);
+        btnSaveFilters = findViewById(R.id.btnSaveFilters);
+
+        tvActiveSimsInfo = findViewById(R.id.tvActiveSimsInfo);
+        btnInSimAll = findViewById(R.id.btnInSimAll);
+        btnInSim1 = findViewById(R.id.btnInSim1);
+        btnInSim2 = findViewById(R.id.btnInSim2);
+        btnOutgoingSimMode = findViewById(R.id.btnOutgoingSimMode);
+        btnChannelRouting = findViewById(R.id.btnChannelRouting);
+        tvChannelRoutingDesc = findViewById(R.id.tvChannelRoutingDesc);
+        btnSaveRouting = findViewById(R.id.btnSaveRouting);
+
+        btnPresetDefault = findViewById(R.id.btnPresetDefault);
+        btnPresetSimTime = findViewById(R.id.btnPresetSimTime);
+        btnPresetOtpFirst = findViewById(R.id.btnPresetOtpFirst);
+        etMessageTemplate = findViewById(R.id.etMessageTemplate);
+        tvTemplatePreview = findViewById(R.id.tvTemplatePreview);
+        btnSaveTemplate = findViewById(R.id.btnSaveTemplate);
+
         tvPermReceiveBadge = findViewById(R.id.tvPermReceiveBadge);
         tvPermSendBadge = findViewById(R.id.tvPermSendBadge);
         layoutPermNotifRow = findViewById(R.id.layoutPermNotifRow);
         tvPermNotifBadge = findViewById(R.id.tvPermNotifBadge);
+        tvPermPhoneStateBadge = findViewById(R.id.tvPermPhoneStateBadge);
         btnGrantPermissions = findViewById(R.id.btnGrantPermissions);
         btnOpenSettings = findViewById(R.id.btnOpenSettings);
         btnPermissionGuide = findViewById(R.id.btnPermissionGuide);
@@ -270,25 +348,25 @@ public class MainActivity extends Activity {
     }
 
     private void loadSavedInputs() {
-        String savedNumber = PrefsHelper.getTargetNumber(this);
-        if (!TextUtils.isEmpty(savedNumber)) {
-            etTargetNumber.setText(savedNumber);
-        }
+        etTargetNumber.setText(PrefsHelper.getTargetNumber(this));
+        etGmailAddress.setText(PrefsHelper.getGmailAddress(this));
+        etGmailAppPassword.setText(PrefsHelper.getGmailAppPassword(this));
+        etEmailRecipient.setText(PrefsHelper.getEmailRecipient(this));
 
-        String savedGmail = PrefsHelper.getGmailAddress(this);
-        if (!TextUtils.isEmpty(savedGmail)) {
-            etGmailAddress.setText(savedGmail);
-        }
+        pendingFilterMode = PrefsHelper.getMessageFilterMode(this);
+        etIncludeKeywords.setText(PrefsHelper.getIncludeKeywords(this));
+        etExcludeKeywords.setText(PrefsHelper.getExcludeKeywords(this));
+        pendingSenderMode = PrefsHelper.getSenderFilterMode(this);
+        etSenderList.setText(PrefsHelper.getSenderFilterList(this));
+        swHighlightOtp.setChecked(PrefsHelper.isHighlightOtpEnabled(this));
 
-        String savedPassword = PrefsHelper.getGmailAppPassword(this);
-        if (!TextUtils.isEmpty(savedPassword)) {
-            etGmailAppPassword.setText(savedPassword);
-        }
+        pendingIncomingSimFilter = PrefsHelper.getIncomingSimFilter(this);
+        pendingOutgoingSimMode = PrefsHelper.getOutgoingSimMode(this);
+        pendingChannelRouting = PrefsHelper.getChannelRoutingMode(this);
 
-        String savedRecipient = PrefsHelper.getEmailRecipient(this);
-        if (!TextUtils.isEmpty(savedRecipient)) {
-            etEmailRecipient.setText(savedRecipient);
-        }
+        etMessageTemplate.setText(PrefsHelper.getMessageTemplate(this));
+        updateRulesButtonsUi();
+        updateTemplatePreview();
     }
 
     private void wireListeners() {
@@ -362,6 +440,13 @@ public class MainActivity extends Activity {
             }
         });
 
+        segRules.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                selectSetupSection(SETUP_RULES);
+            }
+        });
+
         segPermissions.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -398,6 +483,13 @@ public class MainActivity extends Activity {
             }
         });
 
+        btnTestSms.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                sendTestSms();
+            }
+        });
+
         btnSaveEmail.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -419,6 +511,157 @@ public class MainActivity extends Activity {
             }
         });
 
+        // Rules: Filter Mode
+        btnFilterAll.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                pendingFilterMode = MessageRules.FILTER_ALL;
+                updateRulesButtonsUi();
+            }
+        });
+        btnFilterOtpBank.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                pendingFilterMode = MessageRules.FILTER_OTP_BANKING;
+                updateRulesButtonsUi();
+            }
+        });
+        btnFilterKeywords.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                pendingFilterMode = MessageRules.FILTER_CUSTOM_KEYWORDS;
+                updateRulesButtonsUi();
+            }
+        });
+
+        // Rules: Sender Mode
+        btnSenderAll.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                pendingSenderMode = MessageRules.SENDER_ALL;
+                updateRulesButtonsUi();
+            }
+        });
+        btnSenderWhitelist.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                pendingSenderMode = MessageRules.SENDER_WHITELIST;
+                updateRulesButtonsUi();
+            }
+        });
+        btnSenderBlacklist.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                pendingSenderMode = MessageRules.SENDER_BLACKLIST;
+                updateRulesButtonsUi();
+            }
+        });
+
+        btnSaveFilters.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                saveFilterRules(true);
+            }
+        });
+
+        // Rules: Dual-SIM & Routing
+        btnInSimAll.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                pendingIncomingSimFilter = SimHelper.INCOMING_SIM_ALL;
+                updateRulesButtonsUi();
+            }
+        });
+        btnInSim1.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                pendingIncomingSimFilter = SimHelper.INCOMING_SIM_1;
+                updateRulesButtonsUi();
+            }
+        });
+        btnInSim2.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                pendingIncomingSimFilter = SimHelper.INCOMING_SIM_2;
+                updateRulesButtonsUi();
+            }
+        });
+
+        btnOutgoingSimMode.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                cycleOutgoingSimMode();
+            }
+        });
+
+        btnChannelRouting.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                cycleChannelRouting();
+            }
+        });
+
+        btnSaveRouting.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                PrefsHelper.setSimAndRoutingSettings(
+                        MainActivity.this,
+                        pendingIncomingSimFilter,
+                        pendingOutgoingSimMode,
+                        pendingChannelRouting);
+                Toast.makeText(MainActivity.this, "Dual-SIM & routing saved.", Toast.LENGTH_SHORT).show();
+                refreshUi();
+            }
+        });
+
+        // Rules: Message Template
+        btnPresetDefault.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                etMessageTemplate.setText(MessageRules.DEFAULT_TEMPLATE);
+            }
+        });
+        btnPresetSimTime.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                etMessageTemplate.setText(MessageRules.TEMPLATE_SIM_TIME);
+            }
+        });
+        btnPresetOtpFirst.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                etMessageTemplate.setText(MessageRules.TEMPLATE_OTP_FIRST);
+            }
+        });
+
+        etMessageTemplate.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                updateTemplatePreview();
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+            }
+        });
+
+        btnSaveTemplate.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                String tpl = etMessageTemplate.getText().toString().trim();
+                PrefsHelper.setMessageTemplate(MainActivity.this, tpl);
+                if (TextUtils.isEmpty(tpl)) {
+                    etMessageTemplate.setText(MessageRules.DEFAULT_TEMPLATE);
+                }
+                Toast.makeText(MainActivity.this, "Message format saved.", Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        // Permissions
         btnGrantPermissions.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -453,6 +696,108 @@ public class MainActivity extends Activity {
                 PrefsHelper.clearLogs(MainActivity.this);
             }
         });
+    }
+
+    private void saveFilterRules(boolean showToast) {
+        String include = etIncludeKeywords.getText().toString().trim();
+        String exclude = etExcludeKeywords.getText().toString().trim();
+        String senders = etSenderList.getText().toString().trim();
+
+        if (pendingFilterMode == MessageRules.FILTER_CUSTOM_KEYWORDS && TextUtils.isEmpty(include)) {
+            if (showToast) {
+                Toast.makeText(this, "Enter at least one include keyword for Keyword mode.", Toast.LENGTH_SHORT).show();
+            }
+            return;
+        }
+        if (pendingSenderMode == MessageRules.SENDER_WHITELIST && TextUtils.isEmpty(senders)) {
+            if (showToast) {
+                Toast.makeText(this, "Enter at least one sender in Sender List for Whitelist mode.", Toast.LENGTH_SHORT).show();
+            }
+            return;
+        }
+
+        PrefsHelper.setFilterSettings(
+                this,
+                pendingFilterMode,
+                include,
+                exclude,
+                pendingSenderMode,
+                senders,
+                swHighlightOtp.isChecked());
+        if (showToast) {
+            Toast.makeText(this, "Filter rules saved.", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void cycleOutgoingSimMode() {
+        if (pendingOutgoingSimMode == SimHelper.OUTGOING_SIM_DEFAULT) {
+            pendingOutgoingSimMode = SimHelper.OUTGOING_SIM_SAME_AS_INCOMING;
+        } else if (pendingOutgoingSimMode == SimHelper.OUTGOING_SIM_SAME_AS_INCOMING) {
+            pendingOutgoingSimMode = SimHelper.OUTGOING_SIM_1;
+        } else if (pendingOutgoingSimMode == SimHelper.OUTGOING_SIM_1) {
+            pendingOutgoingSimMode = SimHelper.OUTGOING_SIM_2;
+        } else {
+            pendingOutgoingSimMode = SimHelper.OUTGOING_SIM_DEFAULT;
+        }
+        updateRulesButtonsUi();
+    }
+
+    private void cycleChannelRouting() {
+        if (pendingChannelRouting == MessageRules.ROUTING_USE_SWITCHES) {
+            pendingChannelRouting = MessageRules.ROUTING_OTP_BOTH_OTHERS_EMAIL;
+        } else if (pendingChannelRouting == MessageRules.ROUTING_OTP_BOTH_OTHERS_EMAIL) {
+            pendingChannelRouting = MessageRules.ROUTING_OTP_SMS_OTHERS_EMAIL;
+        } else {
+            pendingChannelRouting = MessageRules.ROUTING_USE_SWITCHES;
+        }
+        updateRulesButtonsUi();
+    }
+
+    private void updateRulesButtonsUi() {
+        int muted = resolveAttrColor(R.attr.zvTextSecondary);
+        updateSegmentButton(btnFilterAll, pendingFilterMode == MessageRules.FILTER_ALL, muted);
+        updateSegmentButton(btnFilterOtpBank, pendingFilterMode == MessageRules.FILTER_OTP_BANKING, muted);
+        updateSegmentButton(btnFilterKeywords, pendingFilterMode == MessageRules.FILTER_CUSTOM_KEYWORDS, muted);
+
+        updateSegmentButton(btnSenderAll, pendingSenderMode == MessageRules.SENDER_ALL, muted);
+        updateSegmentButton(btnSenderWhitelist, pendingSenderMode == MessageRules.SENDER_WHITELIST, muted);
+        updateSegmentButton(btnSenderBlacklist, pendingSenderMode == MessageRules.SENDER_BLACKLIST, muted);
+
+        updateSegmentButton(btnInSimAll, pendingIncomingSimFilter == SimHelper.INCOMING_SIM_ALL, muted);
+        updateSegmentButton(btnInSim1, pendingIncomingSimFilter == SimHelper.INCOMING_SIM_1, muted);
+        updateSegmentButton(btnInSim2, pendingIncomingSimFilter == SimHelper.INCOMING_SIM_2, muted);
+
+        if (pendingOutgoingSimMode == SimHelper.OUTGOING_SIM_SAME_AS_INCOMING) {
+            btnOutgoingSimMode.setText("Outgoing SIM: Same as Incoming SIM");
+        } else if (pendingOutgoingSimMode == SimHelper.OUTGOING_SIM_1) {
+            btnOutgoingSimMode.setText("Outgoing SIM: Always SIM 1");
+        } else if (pendingOutgoingSimMode == SimHelper.OUTGOING_SIM_2) {
+            btnOutgoingSimMode.setText("Outgoing SIM: Always SIM 2");
+        } else {
+            btnOutgoingSimMode.setText("Outgoing SIM: System Default");
+        }
+
+        if (pendingChannelRouting == MessageRules.ROUTING_OTP_BOTH_OTHERS_EMAIL) {
+            btnChannelRouting.setText("Route: OTP/Bank → SMS + Email, Others → Email");
+            tvChannelRoutingDesc.setText("Saves SMS credits: non-OTP texts only go to Email (if enabled).");
+        } else if (pendingChannelRouting == MessageRules.ROUTING_OTP_SMS_OTHERS_EMAIL) {
+            btnChannelRouting.setText("Route: OTP/Bank → SMS, Others → Email");
+            tvChannelRoutingDesc.setText("Splits traffic: OTP/banking to SMS, everything else to Email.");
+        } else {
+            btnChannelRouting.setText("Route: Use Home Switches");
+            tvChannelRoutingDesc.setText("Forwards all matching SMS using the switches on Home.");
+        }
+    }
+
+    private void updateTemplatePreview() {
+        String tpl = etMessageTemplate.getText().toString();
+        String preview = MessageRules.applyTemplate(
+                tpl,
+                "HDFCBK",
+                "Your OTP is 482910 for Rs. 500",
+                "SIM 1",
+                "482910");
+        tvTemplatePreview.setText("Preview:\n" + preview);
     }
 
     private void openSetupSection(int section) {
@@ -493,11 +838,13 @@ public class MainActivity extends Activity {
         activeSetupSection = section;
         sectionSetupSms.setVisibility(section == SETUP_SMS ? View.VISIBLE : View.GONE);
         sectionSetupEmail.setVisibility(section == SETUP_EMAIL ? View.VISIBLE : View.GONE);
+        sectionSetupRules.setVisibility(section == SETUP_RULES ? View.VISIBLE : View.GONE);
         sectionSetupPermissions.setVisibility(section == SETUP_PERMISSIONS ? View.VISIBLE : View.GONE);
 
         int mutedColor = resolveAttrColor(R.attr.zvTextSecondary);
         updateSegmentButton(segSms, section == SETUP_SMS, mutedColor);
         updateSegmentButton(segEmail, section == SETUP_EMAIL, mutedColor);
+        updateSegmentButton(segRules, section == SETUP_RULES, mutedColor);
         updateSegmentButton(segPermissions, section == SETUP_PERMISSIONS, mutedColor);
     }
 
@@ -513,19 +860,30 @@ public class MainActivity extends Activity {
 
     private boolean saveTargetNumberFromInput(boolean showToast) {
         String input = etTargetNumber.getText().toString().trim();
-        if (!PrefsHelper.isValidPhoneNumber(input)) {
+        if (!PrefsHelper.areAllPhoneNumbersValid(input)) {
             if (showToast) {
-                Toast.makeText(this, "Enter a valid target phone number.", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "Enter valid comma-separated phone number(s).", Toast.LENGTH_SHORT).show();
             }
             return false;
         }
         PrefsHelper.setTargetNumber(this, input);
         SmsForwarderService.refreshNotificationIfRunning(this);
         if (showToast) {
-            Toast.makeText(this, "Target number saved: " + input, Toast.LENGTH_SHORT).show();
+            List<String> list = PrefsHelper.getTargetNumbers(this);
+            Toast.makeText(this, "Saved " + list.size() + " phone target(s).", Toast.LENGTH_SHORT).show();
         }
         refreshUi();
         return true;
+    }
+
+    private void sendTestSms() {
+        if (!saveTargetNumberFromInput(false)) {
+            saveTargetNumberFromInput(true);
+            return;
+        }
+        String result = SmsForwarder.sendTestSms(this);
+        Toast.makeText(this, result, Toast.LENGTH_LONG).show();
+        refreshUi();
     }
 
     private boolean saveEmailSettingsFromInput(boolean showToast) {
@@ -547,9 +905,9 @@ public class MainActivity extends Activity {
             }
             return false;
         }
-        if (!PrefsHelper.isValidEmail(recipient)) {
+        if (!PrefsHelper.areAllEmailsValid(recipient)) {
             if (showToast) {
-                Toast.makeText(this, "Enter a valid Forward To email address.", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "Enter valid comma-separated Forward To email(s).", Toast.LENGTH_SHORT).show();
             }
             return false;
         }
@@ -557,8 +915,9 @@ public class MainActivity extends Activity {
         PrefsHelper.setEmailSettings(this, gmail, password, recipient);
         SmsForwarderService.refreshNotificationIfRunning(this);
         if (showToast) {
+            List<String> emails = PrefsHelper.getEmailRecipients(this);
             Toast.makeText(this,
-                    "Gmail settings saved -> " + PrefsHelper.getEffectiveEmailRecipient(this),
+                    "Gmail settings saved (" + emails.size() + " recipient(s)).",
                     Toast.LENGTH_SHORT).show();
         }
         refreshUi();
@@ -626,12 +985,12 @@ public class MainActivity extends Activity {
             if (!TextUtils.isEmpty(phoneInput)) {
                 if (!saveTargetNumberFromInput(false)) {
                     openSetupSection(SETUP_SMS);
-                    Toast.makeText(this, "Enter a valid target phone number.", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "Enter valid target phone number(s).", Toast.LENGTH_SHORT).show();
                     return;
                 }
-            } else if (!PrefsHelper.isValidPhoneNumber(PrefsHelper.getTargetNumber(this))) {
+            } else if (PrefsHelper.getTargetNumbers(this).isEmpty()) {
                 openSetupSection(SETUP_SMS);
-                Toast.makeText(this, "Set a target phone number before starting SMS forwarding.", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "Set target phone number(s) before starting SMS forwarding.", Toast.LENGTH_SHORT).show();
                 return;
             }
         }
@@ -789,15 +1148,17 @@ public class MainActivity extends Activity {
 
         boolean serviceRunning = SmsForwarderService.isRunning();
         boolean forwardingEnabled = PrefsHelper.isForwardingEnabled(this);
-        String targetNumber = PrefsHelper.getTargetNumber(this);
-        String targetEmail = PrefsHelper.getEffectiveEmailRecipient(this);
+        List<String> phones = PrefsHelper.getTargetNumbers(this);
+        List<String> emails = PrefsHelper.getEmailRecipients(this);
+        String phoneSummary = summarizeList(phones);
+        String emailSummary = summarizeList(emails);
 
         if (serviceRunning) {
             tvStatusBadge.setText("ACTIVE");
             tvStatusBadge.setBackgroundResource(R.drawable.bg_badge_success);
             tvStatusBadge.setTextColor(resolveAttrColor(R.attr.zvBadgeSuccessText));
             tvServiceStatus.setText("Active");
-            tvServiceSubtitle.setText(buildActiveSubtitle(smsOn, emailOn, targetNumber, targetEmail));
+            tvServiceSubtitle.setText(buildActiveSubtitle(smsOn, emailOn, phoneSummary, emailSummary));
         } else if (forwardingEnabled) {
             tvStatusBadge.setText("ENABLED");
             tvStatusBadge.setBackgroundResource(R.drawable.bg_badge_warn);
@@ -812,44 +1173,45 @@ public class MainActivity extends Activity {
             tvServiceSubtitle.setText("Choose your channels below and tap Start Forwarding.");
         }
 
-        // Home channel row summaries
-        if (TextUtils.isEmpty(targetNumber)) {
-            tvHomeSmsSummary.setText("Tap to set target number (works offline)");
+        if (phones.isEmpty()) {
+            tvHomeSmsSummary.setText("Tap to set target number(s) (works offline)");
         } else {
-            tvHomeSmsSummary.setText((smsOn ? "Sending to " : "Paused • ") + targetNumber);
+            tvHomeSmsSummary.setText((smsOn ? "Sending to " : "Paused • ") + phoneSummary);
         }
 
         if (PrefsHelper.isEmailConfigured(this)) {
-            tvHomeEmailSummary.setText((emailOn ? "Sending to " : "Paused • ") + targetEmail);
+            tvHomeEmailSummary.setText((emailOn ? "Sending to " : "Paused • ") + emailSummary);
         } else {
-            tvHomeEmailSummary.setText("Tap to set Gmail ID, App Password & recipient");
+            tvHomeEmailSummary.setText("Tap to set Gmail ID, App Password & recipient(s)");
         }
 
         boolean needsPermissions = !PermissionHelper.hasRequiredPermissionsForActiveChannels(this)
                 || !PermissionHelper.hasNotificationPermission(this);
         cardHomePermissionAlert.setVisibility(needsPermissions ? View.VISIBLE : View.GONE);
 
-        // Setup Permissions badges
-        updatePermissionBadge(tvPermReceiveBadge, PermissionHelper.hasReceiveSmsPermission(this));
-        updatePermissionBadge(tvPermSendBadge, PermissionHelper.hasSendSmsPermission(this));
+        tvActiveSimsInfo.setText(SimHelper.describeActiveSims(this));
+
+        updatePermissionBadge(tvPermReceiveBadge, PermissionHelper.hasReceiveSmsPermission(this), false);
+        updatePermissionBadge(tvPermSendBadge, PermissionHelper.hasSendSmsPermission(this), false);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             layoutPermNotifRow.setVisibility(View.VISIBLE);
-            updatePermissionBadge(tvPermNotifBadge, PermissionHelper.hasNotificationPermission(this));
+            updatePermissionBadge(tvPermNotifBadge, PermissionHelper.hasNotificationPermission(this), false);
         } else {
             layoutPermNotifRow.setVisibility(View.GONE);
         }
+        updatePermissionBadge(tvPermPhoneStateBadge, PermissionHelper.hasReadPhoneStatePermission(this), true);
 
         boolean allGranted = PermissionHelper.hasAllRequiredPermissions(this);
         btnGrantPermissions.setEnabled(!allGranted);
         btnGrantPermissions.setAlpha(allGranted ? 0.45f : 1.0f);
 
-        tvCurrentTarget.setText(TextUtils.isEmpty(targetNumber)
+        tvCurrentTarget.setText(phones.isEmpty()
                 ? "Current target: Not configured"
-                : "Current target: " + targetNumber);
+                : "Current target(s): " + TextUtils.join(", ", phones));
 
         if (PrefsHelper.isEmailConfigured(this)) {
             tvCurrentEmail.setText("From " + PrefsHelper.getGmailAddress(this)
-                    + " -> " + targetEmail);
+                    + " -> " + TextUtils.join(", ", emails));
         } else {
             tvCurrentEmail.setText("Current email: Not configured");
         }
@@ -861,28 +1223,42 @@ public class MainActivity extends Activity {
         tvLogs.setText(TextUtils.isEmpty(logs) ? getString(R.string.no_logs) : logs);
     }
 
+    private static String summarizeList(List<String> items) {
+        if (items == null || items.isEmpty()) {
+            return "";
+        }
+        if (items.size() == 1) {
+            return items.get(0);
+        }
+        return items.get(0) + " (+" + (items.size() - 1) + ")";
+    }
+
     private static String buildActiveSubtitle(
             boolean smsOn,
             boolean emailOn,
-            String targetNumber,
-            String targetEmail) {
-        if (smsOn && emailOn && !TextUtils.isEmpty(targetNumber) && !TextUtils.isEmpty(targetEmail)) {
-            return "SMS (" + targetNumber + ") + Email (" + targetEmail + ")";
+            String phoneSummary,
+            String emailSummary) {
+        if (smsOn && emailOn && !TextUtils.isEmpty(phoneSummary) && !TextUtils.isEmpty(emailSummary)) {
+            return "SMS (" + phoneSummary + ") + Email (" + emailSummary + ")";
         }
-        if (smsOn && !TextUtils.isEmpty(targetNumber)) {
-            return "Forwarding incoming SMS to " + targetNumber;
+        if (smsOn && !TextUtils.isEmpty(phoneSummary)) {
+            return "Forwarding incoming SMS to " + phoneSummary;
         }
-        if (emailOn && !TextUtils.isEmpty(targetEmail)) {
-            return "Forwarding incoming SMS to " + targetEmail;
+        if (emailOn && !TextUtils.isEmpty(emailSummary)) {
+            return "Forwarding incoming SMS to " + emailSummary;
         }
         return "Listening for incoming SMS (configure a target in Setup).";
     }
 
-    private void updatePermissionBadge(TextView badge, boolean granted) {
+    private void updatePermissionBadge(TextView badge, boolean granted, boolean optional) {
         if (granted) {
             badge.setText("Granted");
             badge.setBackgroundResource(R.drawable.bg_badge_success);
             badge.setTextColor(resolveAttrColor(R.attr.zvBadgeSuccessText));
+        } else if (optional) {
+            badge.setText("Optional");
+            badge.setBackgroundResource(R.drawable.bg_badge_muted);
+            badge.setTextColor(resolveAttrColor(R.attr.zvBadgeMutedText));
         } else {
             badge.setText("Missing");
             badge.setBackgroundResource(R.drawable.bg_badge_warn);

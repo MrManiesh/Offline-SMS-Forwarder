@@ -126,15 +126,18 @@ public class SmsForwarderService extends Service {
     private Notification buildPersistentNotification() {
         boolean smsOn = PrefsHelper.isSmsChannelEnabled(this);
         boolean emailOn = PrefsHelper.isEmailChannelEnabled(this);
-        String targetNumber = PrefsHelper.getTargetNumber(this);
-        String targetEmail = PrefsHelper.getEffectiveEmailRecipient(this);
+        java.util.List<String> phones = PrefsHelper.getTargetNumbers(this);
+        java.util.List<String> emails = PrefsHelper.getEmailRecipients(this);
+
+        String targetNumber = formatTargetSummary(phones);
+        String targetEmail = formatTargetSummary(emails);
 
         String contentText;
-        if (smsOn && emailOn && !TextUtils.isEmpty(targetNumber) && !TextUtils.isEmpty(targetEmail)) {
+        if (smsOn && emailOn && !phones.isEmpty() && !emails.isEmpty()) {
             contentText = getString(R.string.notification_text_both, targetNumber, targetEmail);
-        } else if (smsOn && !TextUtils.isEmpty(targetNumber)) {
+        } else if (smsOn && !phones.isEmpty()) {
             contentText = getString(R.string.notification_text_forwarding, targetNumber);
-        } else if (emailOn && !TextUtils.isEmpty(targetEmail)) {
+        } else if (emailOn && !emails.isEmpty()) {
             contentText = getString(R.string.notification_text_email, targetEmail);
         } else {
             contentText = getString(R.string.notification_text_waiting);
@@ -166,5 +169,15 @@ public class SmsForwarderService extends Service {
         }
 
         return builder.build();
+    }
+
+    private static String formatTargetSummary(java.util.List<String> items) {
+        if (items == null || items.isEmpty()) {
+            return "";
+        }
+        if (items.size() == 1) {
+            return items.get(0);
+        }
+        return items.get(0) + " (+" + (items.size() - 1) + " more)";
     }
 }

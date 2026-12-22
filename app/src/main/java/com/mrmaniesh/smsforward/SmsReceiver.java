@@ -8,12 +8,15 @@ import android.telephony.SmsMessage;
 import android.text.TextUtils;
 import android.util.Log;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
  * BroadcastReceiver that listens for incoming SMS_RECEIVED broadcasts,
- * extracts the sender and full message body, and triggers SMS and/or Email forwarding.
+ * reconstructs multipart SMS per sender, applies filtering/Dual-SIM/routing rules,
+ * and dispatches formatted messages to SmsForwarder and/or EmailForwarder.
  */
 public class SmsReceiver extends BroadcastReceiver {
 
@@ -40,7 +43,8 @@ public class SmsReceiver extends BroadcastReceiver {
             return;
         }
 
-        // Combine multi-part SMS PDUs per originating sender in arrival order.
+        SimHelper.IncomingSimInfo simInfo = SimHelper.extractIncomingSim(context, intent);
+
         Map<String, StringBuilder> groupedBodies = new LinkedHashMap<>();
         for (SmsMessage sms : messages) {
             if (sms == null) {
@@ -71,21 +75,46 @@ public class SmsReceiver extends BroadcastReceiver {
             return;
         }
 
-        boolean forwardViaSms = PrefsHelper.isSmsChannelEnabled(context);
-        boolean forwardViaEmail = PrefsHelper.isEmailChannelEnabled(context);
+        boolean highlightOtp = PrefsHelper.isHighlightOtpEnabled(context);
+        List<EmailForwarder.EmailPayload> emailPayloads = new ArrayList<>();
 
-        if (forwardViaSms) {
-            for (Map.Entry<String, StringBuilder> entry : groupedBodies.entrySet()) {
-                String sender = entry.getKey();
-                String fullBody = entry.getValue().toString();
-                Log.i(TAG, "Forwarding SMS from " + sender + " (length=" + fullBody.length() + ")");
-                SmsForwarder.forwardSms(context, sender, fullBody);
+        for (Map.Entry<String, StringBuilder> entry : groupedBodies.entrySet()) {
+            String sender = entry.getKey();
+            String fullBody = entry.getValue().toString();
+
+            MessageRules.EvaluationResult eval =
+                    MessageRules.evaluate(context, sender, fullBody, simInfo);
+            if (!eval.shouldForward) {
+                Log.i(TAG, "Skipped SMS from " + sender + ": " + eval.skipReason);
+                PrefsHelper.appendLog(context, "Skipped SMS from " + sender + ": " + eval.skipReason);
+                continue;
+            }
+
+            String formatted = MessageRules.formatMessage(
+                    context, sender, fullBody, simInfo.label, eval.extractedOtp);
+
+            if (eval.forwardViaSms) {
+                String smsText = formatted;
+                if (highlightOtp && !TextUtils.isEmpty(eval.extractedOtp)
+                        && !smsText.contains("OTP:")) {
+                    smsText = "[OTP: " + eval.extractedOtp + "]\n" + smsText;
+                }
+                SmsForwarder.forwardFormattedSms(
+                        context, sender, smsText, simInfo.subscriptionId);
+            }
+
+            if (eval.forwardViaEmail) {
+                String subject = "Forwarded SMS from " + sender;
+                if (highlightOtp && !TextUtils.isEmpty(eval.extractedOtp)) {
+                    subject = "[OTP: " + eval.extractedOtp + "] " + subject;
+                }
+                emailPayloads.add(new EmailForwarder.EmailPayload(sender, subject, formatted));
             }
         }
 
-        if (forwardViaEmail) {
+        if (!emailPayloads.isEmpty()) {
             PendingResult pendingResult = goAsync();
-            EmailForwarder.forwardBatchAsync(context, groupedBodies, pendingResult);
+            EmailForwarder.forwardBatchAsync(context, emailPayloads, pendingResult);
         }
     }
 }

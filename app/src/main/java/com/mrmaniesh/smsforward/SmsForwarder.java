@@ -3,16 +3,17 @@ package com.mrmaniesh.smsforward;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
-import android.os.Build;
 import android.telephony.SmsManager;
+import android.telephony.SubscriptionManager;
 import android.text.TextUtils;
 import android.util.Log;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Forwards incoming SMS messages to the configured target phone number using SmsManager only.
+ * Forwards formatted SMS messages to one or more target phone numbers via SmsManager.
  */
 public final class SmsForwarder {
 
@@ -22,38 +23,75 @@ public final class SmsForwarder {
     private SmsForwarder() {
     }
 
-    /**
-     * Formats and forwards the incoming sender and message body to the saved target phone number.
-     */
-    public static void forwardSms(Context context, String sender, String messageBody) {
+    public static void forwardFormattedSms(
+            Context context,
+            String sender,
+            String formattedText,
+            int incomingSubId) {
         if (!PermissionHelper.hasSendSmsPermission(context)) {
             Log.w(TAG, "SEND_SMS permission not granted; cannot forward SMS.");
             PrefsHelper.appendLog(context, "Skipped SMS from " + safeSender(sender) + ": missing SEND_SMS permission");
             return;
         }
 
-        String targetNumber = PrefsHelper.getTargetNumber(context);
-        if (!PrefsHelper.isValidPhoneNumber(targetNumber)) {
-            Log.w(TAG, "Target phone number is not configured; cannot forward SMS.");
+        List<String> targets = PrefsHelper.getTargetNumbers(context);
+        if (targets.isEmpty()) {
+            Log.w(TAG, "Target phone number(s) not configured; cannot forward SMS.");
             PrefsHelper.appendLog(context, "Skipped SMS from " + safeSender(sender) + ": no target number set");
             return;
         }
 
-        String safeSender = safeSender(sender);
-        String safeBody = messageBody == null ? "" : messageBody;
-        String forwardedText = "From: " + safeSender + "\n" + safeBody;
-
-        SmsManager smsManager = getSmsManager(context);
+        SmsManager smsManager = SimHelper.getSmsManagerForOutgoing(context, incomingSubId);
         if (smsManager == null) {
             Log.e(TAG, "SmsManager unavailable on this device.");
-            PrefsHelper.appendLog(context, "Failed to forward SMS from " + safeSender + ": SmsManager unavailable");
+            PrefsHelper.appendLog(context, "Failed to forward SMS from " + safeSender(sender) + ": SmsManager unavailable");
             return;
         }
 
+        String safeSender = safeSender(sender);
+        String payload = TextUtils.isEmpty(formattedText) ? ("From: " + safeSender) : formattedText;
+
+        for (String targetNumber : targets) {
+            sendPayloadToSingleTarget(context, smsManager, safeSender, targetNumber, payload);
+        }
+    }
+
+    public static String sendTestSms(Context context) {
+        if (!PermissionHelper.hasSendSmsPermission(context)) {
+            return "Grant SEND_SMS permission first.";
+        }
+        List<String> targets = PrefsHelper.getTargetNumbers(context);
+        if (targets.isEmpty()) {
+            return "Save at least one target phone number first.";
+        }
+        SmsManager smsManager = SimHelper.getSmsManagerForOutgoing(
+                context, SubscriptionManager.INVALID_SUBSCRIPTION_ID);
+        if (smsManager == null) {
+            return "SmsManager unavailable on this device.";
+        }
+
+        String testBody = MessageRules.formatMessage(
+                context,
+                "Test Sender",
+                "Offline SMS Forwarder v3.0 test message.",
+                "SIM",
+                "123456"
+        );
+        for (String targetNumber : targets) {
+            sendPayloadToSingleTarget(context, smsManager, "Test", targetNumber, testBody);
+        }
+        return "Test SMS queued to " + targets.size() + " target(s). Check Activity log for carrier status.";
+    }
+
+    private static void sendPayloadToSingleTarget(
+            Context context,
+            SmsManager smsManager,
+            String safeSender,
+            String targetNumber,
+            String payload) {
         try {
-            ArrayList<String> parts = smsManager.divideMessage(forwardedText);
+            ArrayList<String> parts = smsManager.divideMessage(payload);
             if (parts == null || parts.isEmpty()) {
-                Log.w(TAG, "Empty SMS payload after dividing.");
                 return;
             }
 
@@ -71,21 +109,10 @@ public final class SmsForwarder {
 
             Log.i(TAG, "Queued SMS forward from " + safeSender + " to " + targetNumber);
         } catch (Exception e) {
-            Log.e(TAG, "Exception while forwarding SMS", e);
+            Log.e(TAG, "Exception while forwarding SMS to " + targetNumber, e);
             PrefsHelper.appendLog(context,
-                    "Error forwarding SMS from " + safeSender + ": " + e.getMessage());
+                    "Error forwarding SMS to " + targetNumber + ": " + e.getMessage());
         }
-    }
-
-    @SuppressWarnings("deprecation")
-    private static SmsManager getSmsManager(Context context) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            SmsManager manager = context.getSystemService(SmsManager.class);
-            if (manager != null) {
-                return manager;
-            }
-        }
-        return SmsManager.getDefault();
     }
 
     private static PendingIntent createSentPendingIntent(

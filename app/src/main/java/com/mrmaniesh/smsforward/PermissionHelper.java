@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Helper for checking required runtime permissions across Android API levels.
+ * Helper for checking required and optional runtime permissions across Android API levels.
  */
 public final class PermissionHelper {
 
@@ -22,6 +22,10 @@ public final class PermissionHelper {
 
     public static boolean hasSendSmsPermission(Context context) {
         return hasPermission(context, Manifest.permission.SEND_SMS);
+    }
+
+    public static boolean hasReadPhoneStatePermission(Context context) {
+        return hasPermission(context, Manifest.permission.READ_PHONE_STATE);
     }
 
     public static boolean hasNotificationPermission(Context context) {
@@ -46,7 +50,9 @@ public final class PermissionHelper {
     }
 
     public static boolean hasAllRequiredPermissions(Context context) {
-        return hasSmsPermissions(context) && hasNotificationPermission(context);
+        return hasSmsPermissions(context)
+                && hasNotificationPermission(context)
+                && hasReadPhoneStatePermission(context);
     }
 
     public static String[] getMissingPermissions(Context context) {
@@ -60,6 +66,9 @@ public final class PermissionHelper {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
                 && !hasNotificationPermission(context)) {
             missing.add(Manifest.permission.POST_NOTIFICATIONS);
+        }
+        if (!hasReadPhoneStatePermission(context)) {
+            missing.add(Manifest.permission.READ_PHONE_STATE);
         }
         return missing.toArray(new String[0]);
     }

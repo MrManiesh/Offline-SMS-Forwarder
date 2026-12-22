@@ -41,7 +41,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="v2.0 • SMS &amp; Gmail Relay"
+                android:text="v3.0 • SMS &amp; Gmail Relay"
                 android:textColor="?attr/zvTextSecondary"
                 android:textSize="11sp" />
         </LinearLayout>
@@ -369,7 +369,7 @@
                 android:orientation="vertical"
                 android:visibility="gone">
 
-                <!-- 3-Way Segmented Pill Selector -->
+                <!-- 4-Way Segmented Pill Selector -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="44dp"
@@ -383,11 +383,12 @@
                         android:layout_height="match_parent"
                         android:layout_weight="1"
                         android:background="@drawable/bg_segment_active"
+                        android:minWidth="0dp"
                         android:stateListAnimator="@null"
                         android:text="SMS"
                         android:textAllCaps="false"
                         android:textColor="#FFFFFF"
-                        android:textSize="13sp"
+                        android:textSize="12sp"
                         android:textStyle="bold" />
 
                     <Button
@@ -396,11 +397,26 @@
                         android:layout_height="match_parent"
                         android:layout_weight="1"
                         android:background="@android:color/transparent"
+                        android:minWidth="0dp"
                         android:stateListAnimator="@null"
                         android:text="Email"
                         android:textAllCaps="false"
                         android:textColor="?attr/zvTextSecondary"
-                        android:textSize="13sp"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/segRules"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:background="@android:color/transparent"
+                        android:minWidth="0dp"
+                        android:stateListAnimator="@null"
+                        android:text="Rules"
+                        android:textAllCaps="false"
+                        android:textColor="?attr/zvTextSecondary"
+                        android:textSize="12sp"
                         android:textStyle="bold" />
 
                     <Button
@@ -409,11 +425,12 @@
                         android:layout_height="match_parent"
                         android:layout_weight="1"
                         android:background="@android:color/transparent"
+                        android:minWidth="0dp"
                         android:stateListAnimator="@null"
-                        android:text="Permissions"
+                        android:text="Perms"
                         android:textAllCaps="false"
                         android:textColor="?attr/zvTextSecondary"
-                        android:textSize="13sp"
+                        android:textSize="12sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
@@ -464,18 +481,41 @@
                             android:textColorHint="?attr/zvTextSecondary"
                             android:textSize="15sp" />
 
-                        <Button
-                            android:id="@+id/btnSaveNumber"
+                        <LinearLayout
                             android:layout_width="match_parent"
-                            android:layout_height="46dp"
+                            android:layout_height="wrap_content"
                             android:layout_marginTop="12dp"
-                            android:background="@drawable/bg_pill_primary"
-                            android:stateListAnimator="@null"
-                            android:text="@string/save_number"
-                            android:textAllCaps="false"
-                            android:textColor="?attr/zvPrimaryBtnText"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
+                            android:orientation="horizontal">
+
+                            <Button
+                                android:id="@+id/btnSaveNumber"
+                                android:layout_width="0dp"
+                                android:layout_height="46dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_pill_primary"
+                                android:stateListAnimator="@null"
+                                android:text="@string/save_number"
+                                android:textAllCaps="false"
+                                android:textColor="?attr/zvPrimaryBtnText"
+                                android:textSize="13sp"
+                                android:textStyle="bold" />
+
+                            <Button
+                                android:id="@+id/btnTestSms"
+                                android:layout_width="wrap_content"
+                                android:layout_height="46dp"
+                                android:layout_marginStart="8dp"
+                                android:background="@drawable/bg_pill_secondary"
+                                android:minWidth="0dp"
+                                android:paddingStart="18dp"
+                                android:paddingEnd="18dp"
+                                android:stateListAnimator="@null"
+                                android:text="@string/test_sms"
+                                android:textAllCaps="false"
+                                android:textColor="?attr/zvSecondaryBtnText"
+                                android:textSize="13sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
                     </LinearLayout>
 
                     <LinearLayout
@@ -659,7 +699,498 @@
                     </LinearLayout>
                 </LinearLayout>
 
-                <!-- Setup Sub-Section 3: Permissions -->
+                <!-- Setup Sub-Section 3: Rules (Filters, Dual-SIM, Routing & Format) -->
+                <LinearLayout
+                    android:id="@+id/sectionSetupRules"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <!-- Card A: Message & Sender Filters -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_card"
+                        android:orientation="vertical"
+                        android:padding="18dp">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Message &amp; Sender Filters"
+                            android:textColor="?attr/zvTextPrimary"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:text="Which SMS to Forward"
+                            android:textColor="?attr/zvTextSecondary"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="38dp"
+                            android:layout_marginTop="6dp"
+                            android:background="@drawable/bg_segment_container"
+                            android:orientation="horizontal"
+                            android:padding="3dp">
+
+                            <Button
+                                android:id="@+id/btnFilterAll"
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_segment_active"
+                                android:minWidth="0dp"
+                                android:stateListAnimator="@null"
+                                android:text="All SMS"
+                                android:textAllCaps="false"
+                                android:textColor="#FFFFFF"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
+
+                            <Button
+                                android:id="@+id/btnFilterOtpBank"
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_weight="1"
+                                android:background="@android:color/transparent"
+                                android:minWidth="0dp"
+                                android:stateListAnimator="@null"
+                                android:text="OTP &amp; Bank"
+                                android:textAllCaps="false"
+                                android:textColor="?attr/zvTextSecondary"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
+
+                            <Button
+                                android:id="@+id/btnFilterKeywords"
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_weight="1"
+                                android:background="@android:color/transparent"
+                                android:minWidth="0dp"
+                                android:stateListAnimator="@null"
+                                android:text="Keywords"
+                                android:textAllCaps="false"
+                                android:textColor="?attr/zvTextSecondary"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <EditText
+                            android:id="@+id/etIncludeKeywords"
+                            android:layout_width="match_parent"
+                            android:layout_height="44dp"
+                            android:layout_marginTop="10dp"
+                            android:background="@drawable/bg_input"
+                            android:hint="Include words (e.g. otp, debited, bank)"
+                            android:inputType="text"
+                            android:maxLines="1"
+                            android:paddingStart="12dp"
+                            android:paddingEnd="12dp"
+                            android:textColor="?attr/zvTextPrimary"
+                            android:textColorHint="?attr/zvTextSecondary"
+                            android:textSize="13sp" />
+
+                        <EditText
+                            android:id="@+id/etExcludeKeywords"
+                            android:layout_width="match_parent"
+                            android:layout_height="44dp"
+                            android:layout_marginTop="8dp"
+                            android:background="@drawable/bg_input"
+                            android:hint="Block words (e.g. offer, promo, win)"
+                            android:inputType="text"
+                            android:maxLines="1"
+                            android:paddingStart="12dp"
+                            android:paddingEnd="12dp"
+                            android:textColor="?attr/zvTextPrimary"
+                            android:textColorHint="?attr/zvTextSecondary"
+                            android:textSize="13sp" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:text="Sender Filter"
+                            android:textColor="?attr/zvTextSecondary"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="38dp"
+                            android:layout_marginTop="6dp"
+                            android:background="@drawable/bg_segment_container"
+                            android:orientation="horizontal"
+                            android:padding="3dp">
+
+                            <Button
+                                android:id="@+id/btnSenderAll"
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_segment_active"
+                                android:minWidth="0dp"
+                                android:stateListAnimator="@null"
+                                android:text="All Senders"
+                                android:textAllCaps="false"
+                                android:textColor="#FFFFFF"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
+
+                            <Button
+                                android:id="@+id/btnSenderWhitelist"
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_weight="1"
+                                android:background="@android:color/transparent"
+                                android:minWidth="0dp"
+                                android:stateListAnimator="@null"
+                                android:text="Whitelist"
+                                android:textAllCaps="false"
+                                android:textColor="?attr/zvTextSecondary"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
+
+                            <Button
+                                android:id="@+id/btnSenderBlacklist"
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_weight="1"
+                                android:background="@android:color/transparent"
+                                android:minWidth="0dp"
+                                android:stateListAnimator="@null"
+                                android:text="Blacklist"
+                                android:textAllCaps="false"
+                                android:textColor="?attr/zvTextSecondary"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <EditText
+                            android:id="@+id/etSenderList"
+                            android:layout_width="match_parent"
+                            android:layout_height="44dp"
+                            android:layout_marginTop="8dp"
+                            android:background="@drawable/bg_input"
+                            android:hint="Sender numbers or IDs (e.g. HDFCBK, +9198...)"
+                            android:inputType="text"
+                            android:maxLines="1"
+                            android:paddingStart="12dp"
+                            android:paddingEnd="12dp"
+                            android:textColor="?attr/zvTextPrimary"
+                            android:textColorHint="?attr/zvTextSecondary"
+                            android:textSize="13sp" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="Highlight OTP code in header"
+                                android:textColor="?attr/zvTextPrimary"
+                                android:textSize="13sp" />
+
+                            <Switch
+                                android:id="@+id/swHighlightOtp"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content" />
+                        </LinearLayout>
+
+                        <Button
+                            android:id="@+id/btnSaveFilters"
+                            android:layout_width="match_parent"
+                            android:layout_height="44dp"
+                            android:layout_marginTop="12dp"
+                            android:background="@drawable/bg_pill_primary"
+                            android:stateListAnimator="@null"
+                            android:text="Save Filter Rules"
+                            android:textAllCaps="false"
+                            android:textColor="?attr/zvPrimaryBtnText"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <!-- Card B: Dual-SIM & Channel Routing -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:background="@drawable/bg_card"
+                        android:orientation="vertical"
+                        android:padding="18dp">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Dual-SIM &amp; Channel Routing"
+                            android:textColor="?attr/zvTextPrimary"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvActiveSimsInfo"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:textColor="?attr/zvTextSecondary"
+                            android:textSize="12sp" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:text="Incoming SIM Filter"
+                            android:textColor="?attr/zvTextSecondary"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="38dp"
+                            android:layout_marginTop="6dp"
+                            android:background="@drawable/bg_segment_container"
+                            android:orientation="horizontal"
+                            android:padding="3dp">
+
+                            <Button
+                                android:id="@+id/btnInSimAll"
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_segment_active"
+                                android:minWidth="0dp"
+                                android:stateListAnimator="@null"
+                                android:text="Both SIMs"
+                                android:textAllCaps="false"
+                                android:textColor="#FFFFFF"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
+
+                            <Button
+                                android:id="@+id/btnInSim1"
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_weight="1"
+                                android:background="@android:color/transparent"
+                                android:minWidth="0dp"
+                                android:stateListAnimator="@null"
+                                android:text="SIM 1 Only"
+                                android:textAllCaps="false"
+                                android:textColor="?attr/zvTextSecondary"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
+
+                            <Button
+                                android:id="@+id/btnInSim2"
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_weight="1"
+                                android:background="@android:color/transparent"
+                                android:minWidth="0dp"
+                                android:stateListAnimator="@null"
+                                android:text="SIM 2 Only"
+                                android:textAllCaps="false"
+                                android:textColor="?attr/zvTextSecondary"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:text="Outgoing SMS SIM"
+                            android:textColor="?attr/zvTextSecondary"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <Button
+                            android:id="@+id/btnOutgoingSimMode"
+                            android:layout_width="match_parent"
+                            android:layout_height="42dp"
+                            android:layout_marginTop="6dp"
+                            android:background="@drawable/bg_pill_secondary"
+                            android:stateListAnimator="@null"
+                            android:text="Outgoing SIM: System Default (Tap to switch)"
+                            android:textAllCaps="false"
+                            android:textColor="?attr/zvSecondaryBtnText"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:text="Smart Channel Routing"
+                            android:textColor="?attr/zvTextSecondary"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <Button
+                            android:id="@+id/btnChannelRouting"
+                            android:layout_width="match_parent"
+                            android:layout_height="42dp"
+                            android:layout_marginTop="6dp"
+                            android:background="@drawable/bg_pill_secondary"
+                            android:stateListAnimator="@null"
+                            android:text="Route: Use Home Switches (Tap to change)"
+                            android:textAllCaps="false"
+                            android:textColor="?attr/zvSecondaryBtnText"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvChannelRoutingDesc"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:textColor="?attr/zvTextSecondary"
+                            android:textSize="11sp" />
+
+                        <Button
+                            android:id="@+id/btnSaveRouting"
+                            android:layout_width="match_parent"
+                            android:layout_height="44dp"
+                            android:layout_marginTop="12dp"
+                            android:background="@drawable/bg_pill_primary"
+                            android:stateListAnimator="@null"
+                            android:text="Save SIM &amp; Routing"
+                            android:textAllCaps="false"
+                            android:textColor="?attr/zvPrimaryBtnText"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <!-- Card C: Custom Message Format -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:background="@drawable/bg_card"
+                        android:orientation="vertical"
+                        android:padding="18dp">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Custom Message Format"
+                            android:textColor="?attr/zvTextPrimary"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="Placeholders: {sender}, {body}, {sim}, {time}, {otp}"
+                            android:textColor="?attr/zvTextSecondary"
+                            android:textSize="11sp" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:orientation="horizontal">
+
+                            <Button
+                                android:id="@+id/btnPresetDefault"
+                                android:layout_width="0dp"
+                                android:layout_height="34dp"
+                                android:layout_marginEnd="6dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_pill_secondary"
+                                android:minWidth="0dp"
+                                android:stateListAnimator="@null"
+                                android:text="Default"
+                                android:textAllCaps="false"
+                                android:textColor="?attr/zvSecondaryBtnText"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
+
+                            <Button
+                                android:id="@+id/btnPresetSimTime"
+                                android:layout_width="0dp"
+                                android:layout_height="34dp"
+                                android:layout_marginEnd="6dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_pill_secondary"
+                                android:minWidth="0dp"
+                                android:stateListAnimator="@null"
+                                android:text="SIM + Time"
+                                android:textAllCaps="false"
+                                android:textColor="?attr/zvSecondaryBtnText"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
+
+                            <Button
+                                android:id="@+id/btnPresetOtpFirst"
+                                android:layout_width="0dp"
+                                android:layout_height="34dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_pill_secondary"
+                                android:minWidth="0dp"
+                                android:stateListAnimator="@null"
+                                android:text="OTP First"
+                                android:textAllCaps="false"
+                                android:textColor="?attr/zvSecondaryBtnText"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <EditText
+                            android:id="@+id/etMessageTemplate"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:background="@drawable/bg_input"
+                            android:gravity="top|start"
+                            android:hint="From: {sender}\n{body}"
+                            android:inputType="textMultiLine"
+                            android:minLines="3"
+                            android:padding="12dp"
+                            android:textColor="?attr/zvTextPrimary"
+                            android:textColorHint="?attr/zvTextSecondary"
+                            android:textSize="13sp" />
+
+                        <TextView
+                            android:id="@+id/tvTemplatePreview"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:fontFamily="monospace"
+                            android:textColor="?attr/zvTextSecondary"
+                            android:textSize="11sp" />
+
+                        <Button
+                            android:id="@+id/btnSaveTemplate"
+                            android:layout_width="match_parent"
+                            android:layout_height="44dp"
+                            android:layout_marginTop="10dp"
+                            android:background="@drawable/bg_pill_primary"
+                            android:stateListAnimator="@null"
+                            android:text="Save Message Format"
+                            android:textAllCaps="false"
+                            android:textColor="?attr/zvPrimaryBtnText"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Setup Sub-Section 4: Permissions -->
                 <LinearLayout
                     android:id="@+id/sectionSetupPermissions"
                     android:layout_width="match_parent"
@@ -764,6 +1295,36 @@
                             android:paddingEnd="10dp"
                             android:paddingBottom="3dp"
                             android:text="Missing"
+                            android:textColor="?attr/zvBadgeMutedText"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Dual-SIM Info (READ_PHONE_STATE)"
+                            android:textColor="?attr/zvTextPrimary"
+                            android:textSize="13sp" />
+
+                        <TextView
+                            android:id="@+id/tvPermPhoneStateBadge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_badge_muted"
+                            android:paddingStart="10dp"
+                            android:paddingTop="3dp"
+                            android:paddingEnd="10dp"
+                            android:paddingBottom="3dp"
+                            android:text="Optional"
                             android:textColor="?attr/zvBadgeMutedText"
                             android:textSize="11sp"
                             android:textStyle="bold" />
