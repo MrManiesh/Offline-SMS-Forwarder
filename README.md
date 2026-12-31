@@ -135,15 +135,17 @@ To forward SMS to an email inbox via Gmail, Google requires **2-Step Verificatio
 
 ## Download & Build
 
-Download the signed APK (`Offline-SMS-Forwarder.apk`) directly from [**GitHub Releases**](https://github.com/MrManiesh/Offline-SMS-Forwarder/releases/latest).
+Download the signed **Release** (`Offline-SMS-Forwarder-release.apk`) or **Debug** (`Offline-SMS-Forwarder-debug.apk`) APK directly from [**GitHub Releases**](https://github.com/MrManiesh/Offline-SMS-Forwarder/releases/latest).
 
 To compile, 4-byte align, sign, and verify from the CLI (requires `aapt2`, `javac` JDK 8+, `d8`, `apksigner`, `keytool`, `python3`, `zip`, and Android SDK platform `android-34`):
 
 ```bash
-./build.sh
+./build.sh          # builds both release & debug APKs
+./build.sh release  # builds Offline-SMS-Forwarder-release.apk only
+./build.sh debug    # builds Offline-SMS-Forwarder-debug.apk only
 ```
 
-This builds `Offline-SMS-Forwarder.apk` in the project root and verifies the signature with `apksigner verify --verbose`. Standard Gradle files (`settings.gradle`, `build.gradle`, `app/build.gradle`) are also included for Android Studio.
+This outputs `Offline-SMS-Forwarder-release.apk` and `Offline-SMS-Forwarder-debug.apk` in the project root and verifies signatures with `apksigner verify --verbose`. Standard Gradle files (`settings.gradle`, `build.gradle`, `app/build.gradle`) are also included for Android Studio.
 
 ---
 
