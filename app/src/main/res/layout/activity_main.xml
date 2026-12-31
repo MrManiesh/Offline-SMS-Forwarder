@@ -41,7 +41,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="v3.1 • SMS &amp; Gmail Relay"
+                android:text="v3.2 • SMS &amp; Gmail Relay"
                 android:textColor="?attr/zvTextSecondary"
                 android:textSize="11sp" />
         </LinearLayout>
@@ -580,7 +580,7 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Target Phone Number"
+                            android:text="Target Phone Numbers"
                             android:textColor="?attr/zvTextPrimary"
                             android:textSize="16sp"
                             android:textStyle="bold" />
@@ -593,56 +593,77 @@
                             android:textColor="?attr/zvTextSecondary"
                             android:textSize="12sp" />
 
-                        <EditText
-                            android:id="@+id/etTargetNumber"
+                        <TextView
+                            android:id="@+id/tvEmptyPhonesHint"
                             android:layout_width="match_parent"
-                            android:layout_height="48dp"
-                            android:layout_marginTop="12dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
                             android:background="@drawable/bg_input"
-                            android:hint="@string/target_number_hint"
-                            android:inputType="phone"
-                            android:maxLines="1"
-                            android:paddingStart="14dp"
-                            android:paddingEnd="14dp"
-                            android:textColor="?attr/zvTextPrimary"
-                            android:textColorHint="?attr/zvTextSecondary"
-                            android:textSize="15sp" />
+                            android:padding="12dp"
+                            android:text="No target numbers added yet. Type a number below and tap Add."
+                            android:textColor="?attr/zvTextSecondary"
+                            android:textSize="12sp" />
+
+                        <LinearLayout
+                            android:id="@+id/layoutTargetPhonesList"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:orientation="vertical"
+                            android:visibility="gone" />
 
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="12dp"
+                            android:gravity="center_vertical"
                             android:orientation="horizontal">
+
+                            <EditText
+                                android:id="@+id/etTargetNumber"
+                                android:layout_width="0dp"
+                                android:layout_height="48dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_input"
+                                android:hint="@string/target_number_hint"
+                                android:imeOptions="actionDone"
+                                android:inputType="phone"
+                                android:maxLines="1"
+                                android:paddingStart="14dp"
+                                android:paddingEnd="14dp"
+                                android:textColor="?attr/zvTextPrimary"
+                                android:textColorHint="?attr/zvTextSecondary"
+                                android:textSize="14sp" />
 
                             <Button
                                 android:id="@+id/btnSaveNumber"
-                                android:layout_width="0dp"
-                                android:layout_height="46dp"
-                                android:layout_weight="1"
+                                android:layout_width="wrap_content"
+                                android:layout_height="48dp"
+                                android:layout_marginStart="8dp"
                                 android:background="@drawable/bg_pill_primary"
+                                android:minWidth="74dp"
+                                android:paddingStart="18dp"
+                                android:paddingEnd="18dp"
                                 android:stateListAnimator="@null"
-                                android:text="@string/save_number"
+                                android:text="@string/add_target"
                                 android:textAllCaps="false"
                                 android:textColor="?attr/zvPrimaryBtnText"
                                 android:textSize="13sp"
                                 android:textStyle="bold" />
-
-                            <Button
-                                android:id="@+id/btnTestSms"
-                                android:layout_width="wrap_content"
-                                android:layout_height="46dp"
-                                android:layout_marginStart="8dp"
-                                android:background="@drawable/bg_pill_secondary"
-                                android:minWidth="0dp"
-                                android:paddingStart="18dp"
-                                android:paddingEnd="18dp"
-                                android:stateListAnimator="@null"
-                                android:text="@string/test_sms"
-                                android:textAllCaps="false"
-                                android:textColor="?attr/zvSecondaryBtnText"
-                                android:textSize="13sp"
-                                android:textStyle="bold" />
                         </LinearLayout>
+
+                        <Button
+                            android:id="@+id/btnTestSms"
+                            android:layout_width="match_parent"
+                            android:layout_height="46dp"
+                            android:layout_marginTop="12dp"
+                            android:background="@drawable/bg_pill_secondary"
+                            android:stateListAnimator="@null"
+                            android:text="@string/test_sms"
+                            android:textAllCaps="false"
+                            android:textColor="?attr/zvSecondaryBtnText"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
                     </LinearLayout>
 
                     <LinearLayout
@@ -758,56 +779,99 @@
                                 android:textStyle="bold" />
                         </LinearLayout>
 
-                        <EditText
-                            android:id="@+id/etEmailRecipient"
+                        <Button
+                            android:id="@+id/btnSaveEmail"
                             android:layout_width="match_parent"
-                            android:layout_height="48dp"
-                            android:layout_marginTop="10dp"
-                            android:background="@drawable/bg_input"
-                            android:hint="@string/email_recipient_hint"
-                            android:inputType="textEmailAddress"
-                            android:maxLines="1"
-                            android:paddingStart="14dp"
-                            android:paddingEnd="14dp"
+                            android:layout_height="46dp"
+                            android:layout_marginTop="12dp"
+                            android:background="@drawable/bg_pill_secondary"
+                            android:stateListAnimator="@null"
+                            android:text="@string/save_email"
+                            android:textAllCaps="false"
+                            android:textColor="?attr/zvSecondaryBtnText"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="18dp"
+                            android:text="Forward To Emails"
                             android:textColor="?attr/zvTextPrimary"
-                            android:textColorHint="?attr/zvTextSecondary"
-                            android:textSize="14sp" />
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvEmptyEmailsHint"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:background="@drawable/bg_input"
+                            android:padding="12dp"
+                            android:text="No recipient emails added yet. Type an email below and tap Add."
+                            android:textColor="?attr/zvTextSecondary"
+                            android:textSize="12sp" />
+
+                        <LinearLayout
+                            android:id="@+id/layoutTargetEmailsList"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:orientation="vertical"
+                            android:visibility="gone" />
 
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="12dp"
+                            android:gravity="center_vertical"
                             android:orientation="horizontal">
 
-                            <Button
-                                android:id="@+id/btnSaveEmail"
+                            <EditText
+                                android:id="@+id/etEmailRecipient"
                                 android:layout_width="0dp"
-                                android:layout_height="46dp"
+                                android:layout_height="48dp"
                                 android:layout_weight="1"
+                                android:background="@drawable/bg_input"
+                                android:hint="@string/email_recipient_hint"
+                                android:imeOptions="actionDone"
+                                android:inputType="textEmailAddress"
+                                android:maxLines="1"
+                                android:paddingStart="14dp"
+                                android:paddingEnd="14dp"
+                                android:textColor="?attr/zvTextPrimary"
+                                android:textColorHint="?attr/zvTextSecondary"
+                                android:textSize="14sp" />
+
+                            <Button
+                                android:id="@+id/btnAddEmailRecipient"
+                                android:layout_width="wrap_content"
+                                android:layout_height="48dp"
+                                android:layout_marginStart="8dp"
                                 android:background="@drawable/bg_pill_primary"
+                                android:minWidth="74dp"
+                                android:paddingStart="18dp"
+                                android:paddingEnd="18dp"
                                 android:stateListAnimator="@null"
-                                android:text="@string/save_email"
+                                android:text="@string/add_target"
                                 android:textAllCaps="false"
                                 android:textColor="?attr/zvPrimaryBtnText"
                                 android:textSize="13sp"
                                 android:textStyle="bold" />
-
-                            <Button
-                                android:id="@+id/btnTestEmail"
-                                android:layout_width="wrap_content"
-                                android:layout_height="46dp"
-                                android:layout_marginStart="8dp"
-                                android:background="@drawable/bg_pill_secondary"
-                                android:minWidth="0dp"
-                                android:paddingStart="18dp"
-                                android:paddingEnd="18dp"
-                                android:stateListAnimator="@null"
-                                android:text="@string/test_email"
-                                android:textAllCaps="false"
-                                android:textColor="?attr/zvSecondaryBtnText"
-                                android:textSize="13sp"
-                                android:textStyle="bold" />
                         </LinearLayout>
+
+                        <Button
+                            android:id="@+id/btnTestEmail"
+                            android:layout_width="match_parent"
+                            android:layout_height="46dp"
+                            android:layout_marginTop="12dp"
+                            android:background="@drawable/bg_pill_secondary"
+                            android:stateListAnimator="@null"
+                            android:text="@string/test_email"
+                            android:textAllCaps="false"
+                            android:textColor="?attr/zvSecondaryBtnText"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
 
                         <Button
                             android:id="@+id/btnGmailGuide"
@@ -1260,8 +1324,48 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="Placeholders: {sender}, {body}, {sim}, {time}, {otp}"
+                            android:layout_marginTop="10dp"
+                            android:text="Device Name (Customizable)"
+                            android:textColor="?attr/zvTextSecondary"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <EditText
+                            android:id="@+id/etDeviceName"
+                            android:layout_width="match_parent"
+                            android:layout_height="44dp"
+                            android:layout_marginTop="6dp"
+                            android:background="@drawable/bg_input"
+                            android:hint="Custom device name (e.g. Home Phone)"
+                            android:inputType="text"
+                            android:maxLines="1"
+                            android:paddingStart="12dp"
+                            android:paddingEnd="12dp"
+                            android:textColor="?attr/zvTextPrimary"
+                            android:textColorHint="?attr/zvTextSecondary"
+                            android:textSize="13sp" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:text="Layout Builder (Check &amp; Move ↑ / ↓)"
+                            android:textColor="?attr/zvTextSecondary"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <LinearLayout
+                            android:id="@+id/layoutFormatBlocks"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:orientation="vertical" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:text="Tags: {sender}, {body}, {device}, {datetime}, {date}, {time}, {sim}, {subid}, {otp}"
                             android:textColor="?attr/zvTextSecondary"
                             android:textSize="11sp" />
 
@@ -1302,14 +1406,14 @@
                                 android:textStyle="bold" />
 
                             <Button
-                                android:id="@+id/btnPresetOtpFirst"
+                                android:id="@+id/btnPresetDeviceTime"
                                 android:layout_width="0dp"
                                 android:layout_height="34dp"
                                 android:layout_weight="1"
                                 android:background="@drawable/bg_pill_secondary"
                                 android:minWidth="0dp"
                                 android:stateListAnimator="@null"
-                                android:text="OTP First"
+                                android:text="Full Info"
                                 android:textAllCaps="false"
                                 android:textColor="?attr/zvSecondaryBtnText"
                                 android:textSize="11sp"

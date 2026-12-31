@@ -1,19 +1,22 @@
 package com.mrmaniesh.smsforward;
 
 import android.content.Context;
+import android.telephony.SubscriptionManager;
 import android.text.TextUtils;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
  * Evaluates SMS filtering rules (OTP/Banking, keywords, sender whitelist/blacklist),
- * channel routing, OTP extraction, and custom message templates.
+ * channel routing, OTP extraction, customizable message blocks, and template formatting.
  */
 public final class MessageRules {
 
@@ -31,7 +34,18 @@ public final class MessageRules {
 
     public static final String DEFAULT_TEMPLATE = "From: {sender}\n{body}";
     public static final String TEMPLATE_SIM_TIME = "[{sim} • {time}] From: {sender}\n{body}";
-    public static final String TEMPLATE_OTP_FIRST = "{otp} — From: {sender} ({sim})\n{body}";
+    public static final String TEMPLATE_DEVICE_DATETIME =
+            "From: {sender}\n{body}\n\n{sim} (SubId: {subid})\n{datetime}\n{device}";
+
+    public static final String BLOCK_SENDER = "SENDER";
+    public static final String BLOCK_BODY = "BODY";
+    public static final String BLOCK_SIM = "SIM";
+    public static final String BLOCK_DATETIME = "DATETIME";
+    public static final String BLOCK_DEVICE = "DEVICE";
+    public static final String BLOCK_OTP = "OTP";
+
+    public static final String DEFAULT_BLOCKS_SPEC =
+            "SENDER:1,BODY:1,SIM:0,DATETIME:0,DEVICE:0,OTP:0";
 
     private static final String[] OTP_BANKING_KEYWORDS = {
             "otp", "one time password", "one-time password", "verification code",
@@ -46,6 +60,20 @@ public final class MessageRules {
             "(?i)\\b(otp|code|pin|passcode|password|verification|verify|auth|2fa|cvv)\\b");
 
     private MessageRules() {
+    }
+
+    public static final class FormatBlock {
+        public final String id;
+        public final String label;
+        public final String snippet;
+        public boolean enabled;
+
+        public FormatBlock(String id, String label, String snippet, boolean enabled) {
+            this.id = id;
+            this.label = label;
+            this.snippet = snippet;
+            this.enabled = enabled;
+        }
     }
 
     public static final class EvaluationResult {
@@ -70,6 +98,89 @@ public final class MessageRules {
             this.extractedOtp = extractedOtp;
             this.skipReason = skipReason;
         }
+    }
+
+    public static List<FormatBlock> parseBlocksSpec(String spec) {
+        List<FormatBlock> result = new ArrayList<>();
+        Set<String> seen = new LinkedHashSet<>();
+
+        if (!TextUtils.isEmpty(spec)) {
+            String[] entries = spec.split(",");
+            for (String entry : entries) {
+                String[] kv = entry.trim().split(":");
+                if (kv.length == 0 || TextUtils.isEmpty(kv[0])) {
+                    continue;
+                }
+                String id = kv[0].trim();
+                boolean enabled = kv.length > 1 && "1".equals(kv[1].trim());
+                FormatBlock block = createBlockById(id, enabled);
+                if (block != null && seen.add(id)) {
+                    result.add(block);
+                }
+            }
+        }
+
+        // Ensure all known blocks exist even when upgrading from older specs.
+        String[] defaults = {
+                BLOCK_SENDER, BLOCK_BODY, BLOCK_SIM, BLOCK_DATETIME, BLOCK_DEVICE, BLOCK_OTP
+        };
+        for (String id : defaults) {
+            if (!seen.contains(id)) {
+                boolean defaultOn = BLOCK_SENDER.equals(id) || BLOCK_BODY.equals(id);
+                FormatBlock block = createBlockById(id, defaultOn);
+                if (block != null) {
+                    result.add(block);
+                }
+            }
+        }
+        return result;
+    }
+
+    public static String serializeBlocks(List<FormatBlock> blocks) {
+        StringBuilder sb = new StringBuilder();
+        for (FormatBlock b : blocks) {
+            if (sb.length() > 0) {
+                sb.append(',');
+            }
+            sb.append(b.id).append(':').append(b.enabled ? '1' : '0');
+        }
+        return sb.toString();
+    }
+
+    public static String buildTemplateFromBlocks(List<FormatBlock> blocks) {
+        StringBuilder sb = new StringBuilder();
+        for (FormatBlock b : blocks) {
+            if (!b.enabled) {
+                continue;
+            }
+            if (sb.length() > 0) {
+                sb.append('\n');
+            }
+            sb.append(b.snippet);
+        }
+        return sb.length() == 0 ? DEFAULT_TEMPLATE : sb.toString();
+    }
+
+    private static FormatBlock createBlockById(String id, boolean enabled) {
+        if (BLOCK_SENDER.equals(id)) {
+            return new FormatBlock(BLOCK_SENDER, "Sender ({sender})", "From: {sender}", enabled);
+        }
+        if (BLOCK_BODY.equals(id)) {
+            return new FormatBlock(BLOCK_BODY, "Message Body ({body})", "{body}", enabled);
+        }
+        if (BLOCK_SIM.equals(id)) {
+            return new FormatBlock(BLOCK_SIM, "SIM & SubId ({sim}, {subid})", "{sim} (SubId: {subid})", enabled);
+        }
+        if (BLOCK_DATETIME.equals(id)) {
+            return new FormatBlock(BLOCK_DATETIME, "Date & Time ({datetime})", "{datetime}", enabled);
+        }
+        if (BLOCK_DEVICE.equals(id)) {
+            return new FormatBlock(BLOCK_DEVICE, "Device Name ({device})", "{device}", enabled);
+        }
+        if (BLOCK_OTP.equals(id)) {
+            return new FormatBlock(BLOCK_OTP, "OTP Code ({otp})", "OTP: {otp}", enabled);
+        }
+        return null;
     }
 
     public static EvaluationResult evaluate(
@@ -122,7 +233,6 @@ public final class MessageRules {
             }
         } else if (!includeWords.isEmpty()
                 && !containsAnyKeyword(safeBody, safeSender, includeWords)) {
-            // In FILTER_ALL, if the user supplied include keywords, treat them as a filter.
             return skip("No include keyword match");
         }
 
@@ -169,9 +279,11 @@ public final class MessageRules {
             String sender,
             String body,
             String simLabel,
+            int subId,
             String extractedOtp) {
         String template = PrefsHelper.getMessageTemplate(context);
-        return applyTemplate(template, sender, body, simLabel, extractedOtp);
+        String deviceName = PrefsHelper.getEffectiveDeviceName(context);
+        return applyTemplate(template, sender, body, simLabel, subId, deviceName, extractedOtp);
     }
 
     public static String applyTemplate(
@@ -179,18 +291,49 @@ public final class MessageRules {
             String sender,
             String body,
             String simLabel,
+            int subId,
+            String deviceName,
             String extractedOtp) {
         String tpl = TextUtils.isEmpty(template) ? DEFAULT_TEMPLATE : template;
         String safeSender = TextUtils.isEmpty(sender) ? "Unknown" : sender.trim();
         String safeBody = body == null ? "" : body;
         String safeSim = TextUtils.isEmpty(simLabel) ? "SIM" : simLabel;
+        String safeSubId = subId != SubscriptionManager.INVALID_SUBSCRIPTION_ID && subId >= 0
+                ? String.valueOf(subId)
+                : "Default";
+        String safeDevice = TextUtils.isEmpty(deviceName) ? "Android Device" : deviceName.trim();
         String safeOtp = TextUtils.isEmpty(extractedOtp) ? "" : extractedOtp;
-        String timeStr = new SimpleDateFormat("HH:mm:ss", Locale.US).format(new Date());
+
+        Date now = new Date();
+        String dateStr = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(now);
+        String timeStr = new SimpleDateFormat("HH:mm:ss", Locale.US).format(now);
+        String dateTimeStr = dateStr + " " + timeStr;
+
+        // Clean lines that only exist for {otp} when the incoming SMS has no OTP.
+        if (TextUtils.isEmpty(safeOtp) && tpl.contains("{otp}")) {
+            String[] lines = tpl.split("\n", -1);
+            StringBuilder cleaned = new StringBuilder();
+            for (String line : lines) {
+                String stripped = line.replace("OTP:", "").replace("{otp}", "").trim();
+                if (line.contains("{otp}") && stripped.isEmpty()) {
+                    continue;
+                }
+                if (cleaned.length() > 0) {
+                    cleaned.append('\n');
+                }
+                cleaned.append(line);
+            }
+            tpl = cleaned.toString();
+        }
 
         String out = tpl
                 .replace("{sender}", safeSender)
                 .replace("{body}", safeBody)
                 .replace("{sim}", safeSim)
+                .replace("{subid}", safeSubId)
+                .replace("{device}", safeDevice)
+                .replace("{datetime}", dateTimeStr)
+                .replace("{date}", dateStr)
                 .replace("{time}", timeStr)
                 .replace("{otp}", safeOtp)
                 .trim();

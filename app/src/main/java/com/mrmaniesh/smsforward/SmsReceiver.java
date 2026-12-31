@@ -92,7 +92,7 @@ public class SmsReceiver extends BroadcastReceiver {
             }
 
             String formatted = MessageRules.formatMessage(
-                    context, sender, fullBody, simInfo.label, eval.extractedOtp);
+                    context, sender, fullBody, simInfo.label, simInfo.subscriptionId, eval.extractedOtp);
 
             if (eval.forwardViaSms) {
                 String smsText = formatted;

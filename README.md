@@ -9,12 +9,12 @@
 <p>
   <img src="https://img.shields.io/badge/ANDROID-7.0%2B-EE3C26?style=for-the-badge&labelColor=111318" alt="Android 7.0+" />
   <img src="https://img.shields.io/badge/PURE%20JAVA-NO%20EXTERNAL%20DEPS-EE3C26?style=for-the-badge&labelColor=111318" alt="Pure Java" />
-  <img src="https://img.shields.io/badge/APK-~976%20KB-EE3C26?style=for-the-badge&labelColor=111318" alt="APK ~976 KB" />
+  <img src="https://img.shields.io/badge/APK-~984%20KB-EE3C26?style=for-the-badge&labelColor=111318" alt="APK ~984 KB" />
 </p>
 <p>
   <img src="https://img.shields.io/badge/RELAY-SMS%20%26%20GMAIL%20SMTP-EE3C26?style=for-the-badge&labelColor=111318" alt="SMS and Gmail SMTP" />
-  <a href="https://github.com/MrManiesh/Offline-SMS-Forwarder/releases/tag/v3.1">
-    <img src="https://img.shields.io/badge/LATEST%20RELEASE-V3.1-EE3C26?style=for-the-badge&labelColor=111318" alt="Latest Release v3.1" />
+  <a href="https://github.com/MrManiesh/Offline-SMS-Forwarder/releases/tag/v3.2">
+    <img src="https://img.shields.io/badge/LATEST%20RELEASE-V3.2-EE3C26?style=for-the-badge&labelColor=111318" alt="Latest Release v3.2" />
   </a>
 </p>
 
@@ -151,6 +151,31 @@ This outputs `Offline-SMS-Forwarder-release.apk` and `Offline-SMS-Forwarder-debu
 
 ## Changelog
 
+### v3.2
+- **Updated Message Template (Optional Device Name, Date & Time, SIM Info)**: Include your **Device Name** (`{device}`), **Date & Time** (`{datetime}`, `{date}`, `{time}`), **SIM & SubId** (`{sim}`, `{subid}`), and **OTP** (`{otp}`) in forwarded messages. Every item is optional, can be toggled on/off, and can be moved up or down (`↑` / `↓`) in **Setup → Rules → Custom Message Format** (or picked via the new **Full Info** preset).
+  - **Device Name (`{device}`)**: Custom name for your phone (e.g., `Office Phone`) so you know which device received the message; defaults to your phone model if left empty.
+  - **Date & Time (`{datetime}`, `{date}`, `{time}`)**: Shows when the message was forwarded (e.g., `2026-12-31 22:35:00`).
+  - **SIM & SubId (`{sim}`, `{subid}`)**: Shows which SIM card and SIM subscription ID received the SMS on dual-SIM phones.
+  - **Demo Template (`Full Info`):**
+    ```text
+    From: {sender}
+    {body}
+
+    {sim} (SubId: {subid})
+    {datetime}
+    {device}
+    ```
+  - **Example Forwarded Message:**
+    ```text
+    From: HDFCBK
+    Your OTP is 482910 for Rs. 500
+
+    SIM 1 (SubId: 8)
+    2026-12-31 22:35:00
+    Office Phone
+    ```
+- **Easier Multiple Phone Numbers & Recipient Emails**: Replaced comma-separated entry with a simple **input box + Add button** in **Setup → SMS** and **Setup → Email**. Added numbers and emails appear in a list above the box where you can **Edit** or **Remove (`✕`)** any entry with one tap.
+
 ### v3.1
 - **Battery Optimization Check (`Setup → Perms`)**: Checks `PowerManager.isIgnoringBatteryOptimizations()`, displays **Unrestricted / Optimized** status, and adds a **Battery Settings** shortcut (`ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS`).
 - **Pending Email Retry Queue**: Failed/offline emails are saved locally and automatically retried when internet reconnects (`ConnectivityManager.NetworkCallback` in `SmsForwarderService`), with a manual **Retry** action on `Home` and `Setup → Email`.
@@ -186,7 +211,7 @@ This outputs `Offline-SMS-Forwarder-release.apk` and `Offline-SMS-Forwarder-debu
 
 ## Project Structure
 
-- `app/src/main/AndroidManifest.xml` — App manifest, permissions, foreground service declaration, and receivers (`com.mrmaniesh.smsforward`, `v3.1`)
+- `app/src/main/AndroidManifest.xml` — App manifest, permissions, foreground service declaration, and receivers (`com.mrmaniesh.smsforward`, `v3.2`)
 - `app/src/main/java/com/mrmaniesh/smsforward/`
   - `MainActivity.java` — 3-tab floating pill UI (`Home`, `Setup`, `Activity`), segmented setup views, theme switcher, and guide dialogs
   - `AboutActivity.java` — App info and common SMS forwarding use cases screen

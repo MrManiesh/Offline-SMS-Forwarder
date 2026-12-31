@@ -3,6 +3,7 @@ package com.mrmaniesh.smsforward;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.os.Build;
 import android.text.TextUtils;
 import android.util.Patterns;
 
@@ -49,6 +50,8 @@ public final class PrefsHelper {
     private static final String KEY_OUTGOING_SIM_MODE = "outgoing_sim_mode";
     private static final String KEY_CHANNEL_ROUTING_MODE = "channel_routing_mode";
     private static final String KEY_MESSAGE_TEMPLATE = "message_template";
+    private static final String KEY_DEVICE_NAME = "custom_device_name";
+    private static final String KEY_FORMAT_BLOCKS = "format_blocks_order";
     private static final String KEY_PENDING_EMAILS = "pending_emails_json";
     private static final String KEY_STAT_FORWARDED = "stat_forwarded_count";
     private static final String KEY_STAT_FILTERED = "stat_filtered_count";
@@ -110,6 +113,47 @@ public final class PrefsHelper {
         String sanitized = phoneNumbers == null ? "" : phoneNumbers.trim();
         getPrefs(context).edit().putString(KEY_TARGET_NUMBER, sanitized).apply();
         notifyStateChanged(context);
+    }
+
+    public static void setTargetNumbers(Context context, List<String> numbers) {
+        List<String> clean = new ArrayList<>();
+        if (numbers != null) {
+            for (String item : numbers) {
+                String trimmed = item == null ? "" : item.trim();
+                if (isValidPhoneNumber(trimmed) && !containsPhone(clean, trimmed)) {
+                    clean.add(trimmed);
+                }
+            }
+        }
+        setTargetNumber(context, TextUtils.join(", ", clean));
+    }
+
+    public static boolean containsPhone(List<String> existing, String candidate) {
+        String key = normalizePhoneKey(candidate);
+        if (TextUtils.isEmpty(key) || existing == null) {
+            return false;
+        }
+        for (String item : existing) {
+            if (key.equals(normalizePhoneKey(item))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static String normalizePhoneKey(String phone) {
+        if (TextUtils.isEmpty(phone)) {
+            return "";
+        }
+        String trimmed = phone.trim();
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < trimmed.length(); i++) {
+            char c = trimmed.charAt(i);
+            if ((c == '+' && sb.length() == 0) || Character.isDigit(c)) {
+                sb.append(c);
+            }
+        }
+        return sb.toString();
     }
 
     public static boolean isValidPhoneNumber(String phoneNumber) {
@@ -211,6 +255,48 @@ public final class PrefsHelper {
                 .putString(KEY_EMAIL_RECIPIENT, cleanRecipient)
                 .apply();
         notifyStateChanged(context);
+    }
+
+    public static void setEmailCredentials(
+            Context context,
+            String gmailAddress,
+            String appPassword) {
+        String cleanGmail = gmailAddress == null ? "" : gmailAddress.trim();
+        String cleanPass = sanitizeAppPassword(appPassword);
+        getPrefs(context).edit()
+                .putString(KEY_GMAIL_ADDRESS, cleanGmail)
+                .putString(KEY_GMAIL_APP_PASSWORD, cleanPass)
+                .apply();
+        notifyStateChanged(context);
+    }
+
+    public static void setEmailRecipients(Context context, List<String> recipients) {
+        List<String> clean = new ArrayList<>();
+        if (recipients != null) {
+            for (String item : recipients) {
+                String trimmed = item == null ? "" : item.trim();
+                if (isValidEmail(trimmed) && !containsEmail(clean, trimmed)) {
+                    clean.add(trimmed);
+                }
+            }
+        }
+        getPrefs(context).edit()
+                .putString(KEY_EMAIL_RECIPIENT, TextUtils.join(", ", clean))
+                .apply();
+        notifyStateChanged(context);
+    }
+
+    public static boolean containsEmail(List<String> existing, String candidate) {
+        if (TextUtils.isEmpty(candidate) || existing == null) {
+            return false;
+        }
+        String target = candidate.trim().toLowerCase(java.util.Locale.US);
+        for (String item : existing) {
+            if (item != null && target.equals(item.trim().toLowerCase(java.util.Locale.US))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static String sanitizeAppPassword(String appPassword) {
@@ -315,6 +401,32 @@ public final class PrefsHelper {
         String value = TextUtils.isEmpty(template) ? MessageRules.DEFAULT_TEMPLATE : template;
         getPrefs(context).edit().putString(KEY_MESSAGE_TEMPLATE, value).apply();
         notifyStateChanged(context);
+    }
+
+    public static String getDeviceName(Context context) {
+        return getPrefs(context).getString(KEY_DEVICE_NAME, "").trim();
+    }
+
+    public static String getEffectiveDeviceName(Context context) {
+        String custom = getDeviceName(context);
+        if (!TextUtils.isEmpty(custom)) {
+            return custom;
+        }
+        return TextUtils.isEmpty(Build.MODEL) ? "Android Device" : Build.MODEL;
+    }
+
+    public static void setDeviceName(Context context, String deviceName) {
+        String clean = deviceName == null ? "" : deviceName.trim();
+        getPrefs(context).edit().putString(KEY_DEVICE_NAME, clean).apply();
+        notifyStateChanged(context);
+    }
+
+    public static String getFormatBlocksSpec(Context context) {
+        return getPrefs(context).getString(KEY_FORMAT_BLOCKS, MessageRules.DEFAULT_BLOCKS_SPEC);
+    }
+
+    public static void setFormatBlocksSpec(Context context, String spec) {
+        getPrefs(context).edit().putString(KEY_FORMAT_BLOCKS, spec).apply();
     }
 
     public static boolean isForwardingEnabled(Context context) {

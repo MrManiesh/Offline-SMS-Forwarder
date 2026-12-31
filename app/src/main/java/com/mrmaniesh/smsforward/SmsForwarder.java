@@ -73,8 +73,9 @@ public final class SmsForwarder {
         String testBody = MessageRules.formatMessage(
                 context,
                 "Test Sender",
-                "Offline SMS Forwarder v3.0 test message.",
-                "SIM",
+                "Offline SMS Forwarder v3.2 test message.",
+                "SIM 1",
+                1,
                 "123456"
         );
         for (String targetNumber : targets) {

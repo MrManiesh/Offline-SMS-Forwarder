@@ -154,12 +154,13 @@ public final class EmailForwarder {
                         appContext,
                         "Test Sender",
                         "Your Gmail App Password forwarding setup is working.",
-                        "SIM",
+                        "SIM 1",
+                        1,
                         "123456"
                 );
                 final SendOutcome outcome = sendRawMessage(
                         appContext,
-                        "Offline SMS Forwarder v3.1 Test",
+                        "Offline SMS Forwarder v3.2 Test",
                         testBody
                 );
                 List<String> recipients = PrefsHelper.getEmailRecipients(appContext);

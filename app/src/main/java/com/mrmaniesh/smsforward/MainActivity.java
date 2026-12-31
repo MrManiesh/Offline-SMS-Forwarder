@@ -17,10 +17,14 @@ import android.text.InputType;
 import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.ImageView;
@@ -29,6 +33,8 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -102,6 +108,8 @@ public class MainActivity extends Activity {
     private LinearLayout sectionSetupPermissions;
 
     // Setup: SMS
+    private TextView tvEmptyPhonesHint;
+    private LinearLayout layoutTargetPhonesList;
     private EditText etTargetNumber;
     private TextView tvCurrentTarget;
     private Button btnSaveNumber;
@@ -112,7 +120,10 @@ public class MainActivity extends Activity {
     private EditText etGmailAddress;
     private EditText etGmailAppPassword;
     private Button btnTogglePassword;
+    private TextView tvEmptyEmailsHint;
+    private LinearLayout layoutTargetEmailsList;
     private EditText etEmailRecipient;
+    private Button btnAddEmailRecipient;
     private Button btnSaveEmail;
     private Button btnTestEmail;
     private Button btnGmailGuide;
@@ -142,9 +153,11 @@ public class MainActivity extends Activity {
     private Button btnSaveRouting;
 
     // Setup: Rules - Custom Message Format
+    private EditText etDeviceName;
+    private LinearLayout layoutFormatBlocks;
     private Button btnPresetDefault;
     private Button btnPresetSimTime;
-    private Button btnPresetOtpFirst;
+    private Button btnPresetDeviceTime;
     private EditText etMessageTemplate;
     private TextView tvTemplatePreview;
     private Button btnSaveTemplate;
@@ -183,6 +196,7 @@ public class MainActivity extends Activity {
     private int pendingIncomingSimFilter = SimHelper.INCOMING_SIM_ALL;
     private int pendingOutgoingSimMode = SimHelper.OUTGOING_SIM_DEFAULT;
     private int pendingChannelRouting = MessageRules.ROUTING_USE_SWITCHES;
+    private List<MessageRules.FormatBlock> formatBlocks;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -309,6 +323,8 @@ public class MainActivity extends Activity {
         sectionSetupRules = findViewById(R.id.sectionSetupRules);
         sectionSetupPermissions = findViewById(R.id.sectionSetupPermissions);
 
+        tvEmptyPhonesHint = findViewById(R.id.tvEmptyPhonesHint);
+        layoutTargetPhonesList = findViewById(R.id.layoutTargetPhonesList);
         etTargetNumber = findViewById(R.id.etTargetNumber);
         tvCurrentTarget = findViewById(R.id.tvCurrentTarget);
         btnSaveNumber = findViewById(R.id.btnSaveNumber);
@@ -318,7 +334,10 @@ public class MainActivity extends Activity {
         etGmailAddress = findViewById(R.id.etGmailAddress);
         etGmailAppPassword = findViewById(R.id.etGmailAppPassword);
         btnTogglePassword = findViewById(R.id.btnTogglePassword);
+        tvEmptyEmailsHint = findViewById(R.id.tvEmptyEmailsHint);
+        layoutTargetEmailsList = findViewById(R.id.layoutTargetEmailsList);
         etEmailRecipient = findViewById(R.id.etEmailRecipient);
+        btnAddEmailRecipient = findViewById(R.id.btnAddEmailRecipient);
         btnSaveEmail = findViewById(R.id.btnSaveEmail);
         btnTestEmail = findViewById(R.id.btnTestEmail);
         btnGmailGuide = findViewById(R.id.btnGmailGuide);
@@ -345,9 +364,11 @@ public class MainActivity extends Activity {
         tvChannelRoutingDesc = findViewById(R.id.tvChannelRoutingDesc);
         btnSaveRouting = findViewById(R.id.btnSaveRouting);
 
+        etDeviceName = findViewById(R.id.etDeviceName);
+        layoutFormatBlocks = findViewById(R.id.layoutFormatBlocks);
         btnPresetDefault = findViewById(R.id.btnPresetDefault);
         btnPresetSimTime = findViewById(R.id.btnPresetSimTime);
-        btnPresetOtpFirst = findViewById(R.id.btnPresetOtpFirst);
+        btnPresetDeviceTime = findViewById(R.id.btnPresetDeviceTime);
         etMessageTemplate = findViewById(R.id.etMessageTemplate);
         tvTemplatePreview = findViewById(R.id.tvTemplatePreview);
         btnSaveTemplate = findViewById(R.id.btnSaveTemplate);
@@ -368,10 +389,10 @@ public class MainActivity extends Activity {
     }
 
     private void loadSavedInputs() {
-        etTargetNumber.setText(PrefsHelper.getTargetNumber(this));
+        etTargetNumber.setText("");
         etGmailAddress.setText(PrefsHelper.getGmailAddress(this));
         etGmailAppPassword.setText(PrefsHelper.getGmailAppPassword(this));
-        etEmailRecipient.setText(PrefsHelper.getEmailRecipient(this));
+        etEmailRecipient.setText("");
 
         pendingFilterMode = PrefsHelper.getMessageFilterMode(this);
         etIncludeKeywords.setText(PrefsHelper.getIncludeKeywords(this));
@@ -384,6 +405,10 @@ public class MainActivity extends Activity {
         pendingOutgoingSimMode = PrefsHelper.getOutgoingSimMode(this);
         pendingChannelRouting = PrefsHelper.getChannelRoutingMode(this);
 
+        etDeviceName.setText(PrefsHelper.getDeviceName(this));
+        etDeviceName.setHint("Device name (default: " + PrefsHelper.getEffectiveDeviceName(this) + ")");
+        formatBlocks = MessageRules.parseBlocksSpec(PrefsHelper.getFormatBlocksSpec(this));
+        renderFormatBlocks();
         etMessageTemplate.setText(PrefsHelper.getMessageTemplate(this));
         updateRulesButtonsUi();
         updateTemplatePreview();
@@ -499,7 +524,18 @@ public class MainActivity extends Activity {
         btnSaveNumber.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                saveTargetNumberFromInput(true);
+                addTargetNumbersFromInput(true);
+            }
+        });
+
+        etTargetNumber.setOnEditorActionListener(new TextView.OnEditorActionListener() {
+            @Override
+            public boolean onEditorAction(TextView v, int actionId, KeyEvent event) {
+                if (actionId == EditorInfo.IME_ACTION_DONE) {
+                    addTargetNumbersFromInput(true);
+                    return true;
+                }
+                return false;
             }
         });
 
@@ -514,6 +550,24 @@ public class MainActivity extends Activity {
             @Override
             public void onClick(View v) {
                 saveEmailSettingsFromInput(true);
+            }
+        });
+
+        btnAddEmailRecipient.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                addEmailRecipientsFromInput(true);
+            }
+        });
+
+        etEmailRecipient.setOnEditorActionListener(new TextView.OnEditorActionListener() {
+            @Override
+            public boolean onEditorAction(TextView v, int actionId, KeyEvent event) {
+                if (actionId == EditorInfo.IME_ACTION_DONE) {
+                    addEmailRecipientsFromInput(true);
+                    return true;
+                }
+                return false;
             }
         });
 
@@ -659,23 +713,23 @@ public class MainActivity extends Activity {
         btnPresetDefault.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                etMessageTemplate.setText(MessageRules.DEFAULT_TEMPLATE);
+                setFormatPreset(MessageRules.DEFAULT_TEMPLATE, "SENDER:1,BODY:1,SIM:0,DATETIME:0,DEVICE:0,OTP:0");
             }
         });
         btnPresetSimTime.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                etMessageTemplate.setText(MessageRules.TEMPLATE_SIM_TIME);
+                setFormatPreset(MessageRules.TEMPLATE_SIM_TIME, "SIM:1,SENDER:1,BODY:1,DATETIME:1,DEVICE:0,OTP:0");
             }
         });
-        btnPresetOtpFirst.setOnClickListener(new View.OnClickListener() {
+        btnPresetDeviceTime.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                etMessageTemplate.setText(MessageRules.TEMPLATE_OTP_FIRST);
+                setFormatPreset(MessageRules.TEMPLATE_DEVICE_DATETIME, "SENDER:1,BODY:1,SIM:1,DATETIME:1,DEVICE:1,OTP:0");
             }
         });
 
-        etMessageTemplate.addTextChangedListener(new TextWatcher() {
+        TextWatcher previewWatcher = new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {
             }
@@ -688,17 +742,22 @@ public class MainActivity extends Activity {
             @Override
             public void afterTextChanged(Editable s) {
             }
-        });
+        };
+        etMessageTemplate.addTextChangedListener(previewWatcher);
+        etDeviceName.addTextChangedListener(previewWatcher);
 
         btnSaveTemplate.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                String deviceName = etDeviceName.getText().toString().trim();
                 String tpl = etMessageTemplate.getText().toString().trim();
+                PrefsHelper.setDeviceName(MainActivity.this, deviceName);
+                PrefsHelper.setFormatBlocksSpec(MainActivity.this, MessageRules.serializeBlocks(formatBlocks));
                 PrefsHelper.setMessageTemplate(MainActivity.this, tpl);
                 if (TextUtils.isEmpty(tpl)) {
                     etMessageTemplate.setText(MessageRules.DEFAULT_TEMPLATE);
                 }
-                Toast.makeText(MainActivity.this, "Message format saved.", Toast.LENGTH_SHORT).show();
+                Toast.makeText(MainActivity.this, "Device name & format saved.", Toast.LENGTH_SHORT).show();
             }
         });
 
@@ -837,13 +896,117 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void setFormatPreset(String template, String blocksSpec) {
+        formatBlocks = MessageRules.parseBlocksSpec(blocksSpec);
+        renderFormatBlocks();
+        etMessageTemplate.setText(template);
+    }
+
+    private void renderFormatBlocks() {
+        if (layoutFormatBlocks == null || formatBlocks == null) {
+            return;
+        }
+        layoutFormatBlocks.removeAllViews();
+        float density = getResources().getDisplayMetrics().density;
+        int rowPad = (int) (4 * density);
+        int btnW = (int) (34 * density);
+        int btnH = (int) (30 * density);
+        int gap = (int) (6 * density);
+
+        int textPrimary = resolveAttrColor(R.attr.zvTextPrimary);
+        int textBtn = resolveAttrColor(R.attr.zvSecondaryBtnText);
+
+        for (int i = 0; i < formatBlocks.size(); i++) {
+            final int index = i;
+            final MessageRules.FormatBlock block = formatBlocks.get(i);
+
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            row.setPadding(0, rowPad, 0, rowPad);
+
+            CheckBox cb = new CheckBox(this);
+            cb.setText(block.label);
+            cb.setTextColor(textPrimary);
+            cb.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+            cb.setChecked(block.enabled);
+            LinearLayout.LayoutParams cbParams = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            cb.setLayoutParams(cbParams);
+            cb.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+                @Override
+                public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                    block.enabled = isChecked;
+                    etMessageTemplate.setText(MessageRules.buildTemplateFromBlocks(formatBlocks));
+                }
+            });
+
+            Button btnUp = createReorderButton("↑", btnW, btnH, textBtn, i > 0);
+            btnUp.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    if (index > 0) {
+                        Collections.swap(formatBlocks, index, index - 1);
+                        renderFormatBlocks();
+                        etMessageTemplate.setText(MessageRules.buildTemplateFromBlocks(formatBlocks));
+                    }
+                }
+            });
+
+            Button btnDown = createReorderButton("↓", btnW, btnH, textBtn, i < formatBlocks.size() - 1);
+            LinearLayout.LayoutParams downParams = (LinearLayout.LayoutParams) btnDown.getLayoutParams();
+            downParams.leftMargin = gap;
+            btnDown.setLayoutParams(downParams);
+            btnDown.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    if (index < formatBlocks.size() - 1) {
+                        Collections.swap(formatBlocks, index, index + 1);
+                        renderFormatBlocks();
+                        etMessageTemplate.setText(MessageRules.buildTemplateFromBlocks(formatBlocks));
+                    }
+                }
+            });
+
+            row.addView(cb);
+            row.addView(btnUp);
+            row.addView(btnDown);
+            layoutFormatBlocks.addView(row);
+        }
+    }
+
+    private Button createReorderButton(String label, int widthPx, int heightPx, int textColor, boolean enabled) {
+        Button btn = new Button(this);
+        btn.setText(label);
+        btn.setAllCaps(false);
+        btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        btn.setTextColor(textColor);
+        btn.setPadding(0, 0, 0, 0);
+        btn.setMinWidth(0);
+        btn.setMinimumWidth(0);
+        btn.setMinHeight(0);
+        btn.setMinimumHeight(0);
+        btn.setStateListAnimator(null);
+        btn.setBackgroundResource(R.drawable.bg_pill_secondary);
+        btn.setEnabled(enabled);
+        btn.setAlpha(enabled ? 1.0f : 0.35f);
+        btn.setLayoutParams(new LinearLayout.LayoutParams(widthPx, heightPx));
+        return btn;
+    }
+
     private void updateTemplatePreview() {
         String tpl = etMessageTemplate.getText().toString();
+        String typedDevice = etDeviceName != null ? etDeviceName.getText().toString().trim() : "";
+        String deviceName = TextUtils.isEmpty(typedDevice)
+                ? PrefsHelper.getEffectiveDeviceName(this)
+                : typedDevice;
         String preview = MessageRules.applyTemplate(
                 tpl,
                 "HDFCBK",
                 "Your OTP is 482910 for Rs. 500",
                 "SIM 1",
+                8,
+                deviceName,
                 "482910");
         tvTemplatePreview.setText("Preview:\n" + preview);
     }
@@ -906,27 +1069,390 @@ public class MainActivity extends Activity {
         }
     }
 
-    private boolean saveTargetNumberFromInput(boolean showToast) {
+    private interface TargetRowListener {
+        void onEdit(int index, String currentValue);
+        void onRemove(int index, String currentValue);
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private void renderTargetList(
+            LinearLayout container,
+            TextView emptyHint,
+            List<String> items,
+            final TargetRowListener listener) {
+        if (container == null) {
+            return;
+        }
+        container.removeAllViews();
+        if (items == null || items.isEmpty()) {
+            container.setVisibility(View.GONE);
+            if (emptyHint != null) {
+                emptyHint.setVisibility(View.VISIBLE);
+            }
+            return;
+        }
+        container.setVisibility(View.VISIBLE);
+        if (emptyHint != null) {
+            emptyHint.setVisibility(View.GONE);
+        }
+
+        int textPrimary = resolveAttrColor(R.attr.zvTextPrimary);
+        int textMuted = resolveAttrColor(R.attr.zvBadgeMutedText);
+        int textSecondaryBtn = resolveAttrColor(R.attr.zvSecondaryBtnText);
+        int textWarn = resolveAttrColor(R.attr.zvBadgeWarnText);
+
+        for (int i = 0; i < items.size(); i++) {
+            final int index = i;
+            final String value = items.get(i);
+
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setBackgroundResource(R.drawable.bg_input);
+            row.setPadding(dp(12), dp(8), dp(8), dp(8));
+            LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+            rowParams.topMargin = dp(8);
+            row.setLayoutParams(rowParams);
+
+            TextView badge = new TextView(this);
+            badge.setText(String.valueOf(i + 1));
+            badge.setGravity(Gravity.CENTER);
+            badge.setBackgroundResource(R.drawable.bg_badge_muted);
+            badge.setTextColor(textMuted);
+            badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+            badge.setTypeface(null, android.graphics.Typeface.BOLD);
+            LinearLayout.LayoutParams badgeParams = new LinearLayout.LayoutParams(dp(24), dp(24));
+            badgeParams.rightMargin = dp(10);
+            badge.setLayoutParams(badgeParams);
+
+            TextView tvValue = new TextView(this);
+            tvValue.setText(value);
+            tvValue.setTextColor(textPrimary);
+            tvValue.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+            tvValue.setTypeface(null, android.graphics.Typeface.BOLD);
+            tvValue.setSingleLine(true);
+            tvValue.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+            LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            tvValue.setLayoutParams(textParams);
+
+            Button btnEdit = createRowActionButton("Edit", dp(52), dp(32), textSecondaryBtn);
+            LinearLayout.LayoutParams editParams = (LinearLayout.LayoutParams) btnEdit.getLayoutParams();
+            editParams.leftMargin = dp(8);
+            btnEdit.setLayoutParams(editParams);
+            btnEdit.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    listener.onEdit(index, value);
+                }
+            });
+
+            Button btnRemove = createRowActionButton("✕", dp(34), dp(32), textWarn);
+            btnRemove.setContentDescription("Remove");
+            LinearLayout.LayoutParams removeParams = (LinearLayout.LayoutParams) btnRemove.getLayoutParams();
+            removeParams.leftMargin = dp(6);
+            btnRemove.setLayoutParams(removeParams);
+            btnRemove.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    listener.onRemove(index, value);
+                }
+            });
+
+            row.addView(badge);
+            row.addView(tvValue);
+            row.addView(btnEdit);
+            row.addView(btnRemove);
+            container.addView(row);
+        }
+    }
+
+    private Button createRowActionButton(String label, int widthPx, int heightPx, int textColor) {
+        Button btn = createReorderButton(label, widthPx, heightPx, textColor, true);
+        btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        btn.setTypeface(null, android.graphics.Typeface.BOLD);
+        return btn;
+    }
+
+    private interface EditValueCallback {
+        boolean onSave(String newValue);
+    }
+
+    private void showEditTargetDialog(
+            String title,
+            String hint,
+            String currentValue,
+            int inputType,
+            final EditValueCallback callback) {
+        final Dialog dialog = new Dialog(this);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundResource(R.drawable.bg_card);
+        root.setPadding(dp(20), dp(20), dp(20), dp(20));
+
+        TextView tvTitle = new TextView(this);
+        tvTitle.setText(title);
+        tvTitle.setTextColor(resolveAttrColor(R.attr.zvTextPrimary));
+        tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f);
+        tvTitle.setTypeface(null, android.graphics.Typeface.BOLD);
+        root.addView(tvTitle);
+
+        final EditText etEdit = new EditText(this);
+        etEdit.setBackgroundResource(R.drawable.bg_input);
+        etEdit.setHint(hint);
+        etEdit.setInputType(inputType);
+        etEdit.setMaxLines(1);
+        etEdit.setSingleLine(true);
+        etEdit.setPadding(dp(14), dp(12), dp(14), dp(12));
+        etEdit.setTextColor(resolveAttrColor(R.attr.zvTextPrimary));
+        etEdit.setHintTextColor(resolveAttrColor(R.attr.zvTextSecondary));
+        etEdit.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
+        etEdit.setText(currentValue);
+        etEdit.setSelection(etEdit.getText().length());
+        LinearLayout.LayoutParams etParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
+        etParams.topMargin = dp(14);
+        etEdit.setLayoutParams(etParams);
+        root.addView(etEdit);
+
+        LinearLayout btnRow = new LinearLayout(this);
+        btnRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rowParams.topMargin = dp(16);
+        btnRow.setLayoutParams(rowParams);
+
+        Button btnCancel = new Button(this);
+        btnCancel.setText("Cancel");
+        btnCancel.setAllCaps(false);
+        btnCancel.setStateListAnimator(null);
+        btnCancel.setBackgroundResource(R.drawable.bg_pill_secondary);
+        btnCancel.setTextColor(resolveAttrColor(R.attr.zvSecondaryBtnText));
+        btnCancel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+        btnCancel.setTypeface(null, android.graphics.Typeface.BOLD);
+        LinearLayout.LayoutParams cancelParams = new LinearLayout.LayoutParams(0, dp(44), 1f);
+        btnCancel.setLayoutParams(cancelParams);
+        btnCancel.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                dialog.dismiss();
+            }
+        });
+
+        Button btnSave = new Button(this);
+        btnSave.setText("Save");
+        btnSave.setAllCaps(false);
+        btnSave.setStateListAnimator(null);
+        btnSave.setBackgroundResource(R.drawable.bg_pill_primary);
+        btnSave.setTextColor(resolveAttrColor(R.attr.zvPrimaryBtnText));
+        btnSave.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+        btnSave.setTypeface(null, android.graphics.Typeface.BOLD);
+        LinearLayout.LayoutParams saveParams = new LinearLayout.LayoutParams(0, dp(44), 1f);
+        saveParams.leftMargin = dp(10);
+        btnSave.setLayoutParams(saveParams);
+        btnSave.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (callback.onSave(etEdit.getText().toString().trim())) {
+                    dialog.dismiss();
+                }
+            }
+        });
+
+        btnRow.addView(btnCancel);
+        btnRow.addView(btnSave);
+        root.addView(btnRow);
+
+        dialog.setContentView(root);
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            int width = (int) (getResources().getDisplayMetrics().widthPixels * 0.90f);
+            window.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
+            View decor = window.getDecorView();
+            if (decor != null) {
+                decor.setPadding(0, 0, 0, 0);
+            }
+        }
+        dialog.show();
+    }
+
+    private void editPhoneTargetAt(final int index, String currentValue) {
+        showEditTargetDialog(
+                "Edit Target Number",
+                getString(R.string.target_number_hint),
+                currentValue,
+                InputType.TYPE_CLASS_PHONE,
+                new EditValueCallback() {
+                    @Override
+                    public boolean onSave(String newValue) {
+                        if (!PrefsHelper.isValidPhoneNumber(newValue)) {
+                            Toast.makeText(MainActivity.this, "Enter a valid phone number.", Toast.LENGTH_SHORT).show();
+                            return false;
+                        }
+                        List<String> list = new ArrayList<>(PrefsHelper.getTargetNumbers(MainActivity.this));
+                        if (index < 0 || index >= list.size()) {
+                            return true;
+                        }
+                        String newKey = PrefsHelper.normalizePhoneKey(newValue);
+                        for (int i = 0; i < list.size(); i++) {
+                            if (i != index && newKey.equals(PrefsHelper.normalizePhoneKey(list.get(i)))) {
+                                Toast.makeText(MainActivity.this, "Number already exists in the list.", Toast.LENGTH_SHORT).show();
+                                return false;
+                            }
+                        }
+                        list.set(index, newValue);
+                        PrefsHelper.setTargetNumbers(MainActivity.this, list);
+                        SmsForwarderService.refreshNotificationIfRunning(MainActivity.this);
+                        Toast.makeText(MainActivity.this, "Updated number.", Toast.LENGTH_SHORT).show();
+                        refreshUi();
+                        return true;
+                    }
+                });
+    }
+
+    private void removePhoneTargetAt(int index) {
+        List<String> list = new ArrayList<>(PrefsHelper.getTargetNumbers(this));
+        if (index < 0 || index >= list.size()) {
+            return;
+        }
+        String removed = list.remove(index);
+        PrefsHelper.setTargetNumbers(this, list);
+        SmsForwarderService.refreshNotificationIfRunning(this);
+        Toast.makeText(this, "Removed " + removed, Toast.LENGTH_SHORT).show();
+        refreshUi();
+    }
+
+    private void editEmailTargetAt(final int index, String currentValue) {
+        showEditTargetDialog(
+                "Edit Recipient Email",
+                getString(R.string.email_recipient_hint),
+                currentValue,
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
+                new EditValueCallback() {
+                    @Override
+                    public boolean onSave(String newValue) {
+                        if (!PrefsHelper.isValidEmail(newValue)) {
+                            Toast.makeText(MainActivity.this, "Enter a valid email address.", Toast.LENGTH_SHORT).show();
+                            return false;
+                        }
+                        List<String> list = new ArrayList<>(PrefsHelper.getEmailRecipients(MainActivity.this));
+                        if (index < 0 || index >= list.size()) {
+                            return true;
+                        }
+                        for (int i = 0; i < list.size(); i++) {
+                            if (i != index && newValue.equalsIgnoreCase(list.get(i))) {
+                                Toast.makeText(MainActivity.this, "Email already exists in the list.", Toast.LENGTH_SHORT).show();
+                                return false;
+                            }
+                        }
+                        list.set(index, newValue);
+                        PrefsHelper.setEmailRecipients(MainActivity.this, list);
+                        SmsForwarderService.refreshNotificationIfRunning(MainActivity.this);
+                        Toast.makeText(MainActivity.this, "Updated recipient email.", Toast.LENGTH_SHORT).show();
+                        refreshUi();
+                        return true;
+                    }
+                });
+    }
+
+    private void removeEmailTargetAt(int index) {
+        List<String> list = new ArrayList<>(PrefsHelper.getEmailRecipients(this));
+        if (index < 0 || index >= list.size()) {
+            return;
+        }
+        String removed = list.remove(index);
+        PrefsHelper.setEmailRecipients(this, list);
+        SmsForwarderService.refreshNotificationIfRunning(this);
+        Toast.makeText(this, "Removed " + removed, Toast.LENGTH_SHORT).show();
+        refreshUi();
+    }
+
+    private boolean addTargetNumbersFromInput(boolean showToast) {
         String input = etTargetNumber.getText().toString().trim();
-        if (!PrefsHelper.areAllPhoneNumbersValid(input)) {
+        if (TextUtils.isEmpty(input)) {
             if (showToast) {
-                Toast.makeText(this, "Enter valid comma-separated phone number(s).", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "Enter a phone number to add.", Toast.LENGTH_SHORT).show();
             }
             return false;
         }
-        PrefsHelper.setTargetNumber(this, input);
+        if (!PrefsHelper.areAllPhoneNumbersValid(input)) {
+            if (showToast) {
+                Toast.makeText(this, "Enter a valid phone number.", Toast.LENGTH_SHORT).show();
+            }
+            return false;
+        }
+        List<String> current = new ArrayList<>(PrefsHelper.getTargetNumbers(this));
+        List<String> toAdd = PrefsHelper.parseValidPhoneNumbers(input);
+        int addedCount = 0;
+        for (String item : toAdd) {
+            if (!PrefsHelper.containsPhone(current, item)) {
+                current.add(item);
+                addedCount++;
+            }
+        }
+        PrefsHelper.setTargetNumbers(this, current);
+        etTargetNumber.setText("");
         SmsForwarderService.refreshNotificationIfRunning(this);
         if (showToast) {
-            List<String> list = PrefsHelper.getTargetNumbers(this);
-            Toast.makeText(this, "Saved " + list.size() + " phone target(s).", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this,
+                    addedCount > 0 ? "Added " + addedCount + " phone target(s)." : "Phone number already in list.",
+                    Toast.LENGTH_SHORT).show();
+        }
+        refreshUi();
+        return true;
+    }
+
+    private boolean addEmailRecipientsFromInput(boolean showToast) {
+        String input = etEmailRecipient.getText().toString().trim();
+        if (TextUtils.isEmpty(input)) {
+            if (showToast) {
+                Toast.makeText(this, "Enter a recipient email to add.", Toast.LENGTH_SHORT).show();
+            }
+            return false;
+        }
+        if (!PrefsHelper.areAllEmailsValid(input)) {
+            if (showToast) {
+                Toast.makeText(this, "Enter a valid email address.", Toast.LENGTH_SHORT).show();
+            }
+            return false;
+        }
+        List<String> current = new ArrayList<>(PrefsHelper.getEmailRecipients(this));
+        List<String> toAdd = PrefsHelper.parseValidEmails(input);
+        int addedCount = 0;
+        for (String item : toAdd) {
+            if (!PrefsHelper.containsEmail(current, item)) {
+                current.add(item);
+                addedCount++;
+            }
+        }
+        PrefsHelper.setEmailRecipients(this, current);
+        etEmailRecipient.setText("");
+        SmsForwarderService.refreshNotificationIfRunning(this);
+        if (showToast) {
+            Toast.makeText(this,
+                    addedCount > 0 ? "Added " + addedCount + " recipient email(s)." : "Email already in list.",
+                    Toast.LENGTH_SHORT).show();
         }
         refreshUi();
         return true;
     }
 
     private void sendTestSms() {
-        if (!saveTargetNumberFromInput(false)) {
-            saveTargetNumberFromInput(true);
+        String typed = etTargetNumber.getText().toString().trim();
+        if (!TextUtils.isEmpty(typed) && !addTargetNumbersFromInput(false)) {
+            addTargetNumbersFromInput(true);
+            return;
+        }
+        if (PrefsHelper.getTargetNumbers(this).isEmpty()) {
+            Toast.makeText(this, "Add at least one target phone number first.", Toast.LENGTH_SHORT).show();
             return;
         }
         String result = SmsForwarder.sendTestSms(this);
@@ -935,9 +1461,13 @@ public class MainActivity extends Activity {
     }
 
     private boolean saveEmailSettingsFromInput(boolean showToast) {
+        return saveEmailSettingsFromInput(showToast, false);
+    }
+
+    private boolean saveEmailSettingsFromInput(boolean showToast, boolean requireRecipient) {
         String gmail = etGmailAddress.getText().toString().trim();
         String password = etGmailAppPassword.getText().toString();
-        String recipient = etEmailRecipient.getText().toString().trim();
+        String typedRecipient = etEmailRecipient.getText().toString().trim();
 
         if (!PrefsHelper.isValidEmail(gmail)) {
             if (showToast) {
@@ -953,19 +1483,28 @@ public class MainActivity extends Activity {
             }
             return false;
         }
-        if (!PrefsHelper.areAllEmailsValid(recipient)) {
+        if (!TextUtils.isEmpty(typedRecipient) && !addEmailRecipientsFromInput(false)) {
             if (showToast) {
-                Toast.makeText(this, "Enter valid comma-separated Forward To email(s).", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "Enter a valid recipient email.", Toast.LENGTH_SHORT).show();
             }
             return false;
         }
 
-        PrefsHelper.setEmailSettings(this, gmail, password, recipient);
+        PrefsHelper.setEmailCredentials(this, gmail, password);
         SmsForwarderService.refreshNotificationIfRunning(this);
+        List<String> emails = PrefsHelper.getEmailRecipients(this);
+        if (requireRecipient && emails.isEmpty()) {
+            if (showToast) {
+                Toast.makeText(this, "Add at least one Forward To email below.", Toast.LENGTH_SHORT).show();
+            }
+            refreshUi();
+            return false;
+        }
         if (showToast) {
-            List<String> emails = PrefsHelper.getEmailRecipients(this);
             Toast.makeText(this,
-                    "Gmail settings saved (" + emails.size() + " recipient(s)).",
+                    emails.isEmpty()
+                            ? "Gmail account saved. Now add a recipient email below."
+                            : "Gmail settings saved (" + emails.size() + " recipient(s)).",
                     Toast.LENGTH_SHORT).show();
         }
         refreshUi();
@@ -973,8 +1512,8 @@ public class MainActivity extends Activity {
     }
 
     private void sendTestEmail() {
-        if (!saveEmailSettingsFromInput(false)) {
-            saveEmailSettingsFromInput(true);
+        if (!saveEmailSettingsFromInput(false, true)) {
+            saveEmailSettingsFromInput(true, true);
             return;
         }
         btnTestEmail.setEnabled(false);
@@ -1031,14 +1570,15 @@ public class MainActivity extends Activity {
         if (smsOn) {
             String phoneInput = etTargetNumber.getText().toString().trim();
             if (!TextUtils.isEmpty(phoneInput)) {
-                if (!saveTargetNumberFromInput(false)) {
+                if (!addTargetNumbersFromInput(false)) {
                     openSetupSection(SETUP_SMS);
-                    Toast.makeText(this, "Enter valid target phone number(s).", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "Enter a valid phone number.", Toast.LENGTH_SHORT).show();
                     return;
                 }
-            } else if (PrefsHelper.getTargetNumbers(this).isEmpty()) {
+            }
+            if (PrefsHelper.getTargetNumbers(this).isEmpty()) {
                 openSetupSection(SETUP_SMS);
-                Toast.makeText(this, "Set target phone number(s) before starting SMS forwarding.", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "Add at least one target phone number first.", Toast.LENGTH_SHORT).show();
                 return;
             }
         }
@@ -1050,15 +1590,15 @@ public class MainActivity extends Activity {
             if (!TextUtils.isEmpty(gmailInput)
                     || !TextUtils.isEmpty(passInput)
                     || !TextUtils.isEmpty(recipientInput)) {
-                if (!saveEmailSettingsFromInput(false)) {
+                if (!saveEmailSettingsFromInput(false, true)) {
                     openSetupSection(SETUP_EMAIL);
-                    saveEmailSettingsFromInput(true);
+                    saveEmailSettingsFromInput(true, true);
                     return;
                 }
             } else if (!PrefsHelper.isEmailConfigured(this)) {
                 openSetupSection(SETUP_EMAIL);
                 Toast.makeText(this,
-                        "Enter Gmail ID, App Password, and Forward To email before starting.",
+                        "Enter Gmail ID, App Password, and add at least one recipient email.",
                         Toast.LENGTH_SHORT).show();
                 return;
             }
@@ -1328,13 +1868,40 @@ public class MainActivity extends Activity {
         btnGrantPermissions.setEnabled(!allGranted);
         btnGrantPermissions.setAlpha(allGranted ? 0.45f : 1.0f);
 
-        tvCurrentTarget.setText(phones.isEmpty()
-                ? "Current target: Not configured"
-                : "Current target(s): " + TextUtils.join(", ", phones));
+        renderTargetList(layoutTargetPhonesList, tvEmptyPhonesHint, phones, new TargetRowListener() {
+            @Override
+            public void onEdit(int index, String currentValue) {
+                editPhoneTargetAt(index, currentValue);
+            }
 
+            @Override
+            public void onRemove(int index, String currentValue) {
+                removePhoneTargetAt(index);
+            }
+        });
+
+        renderTargetList(layoutTargetEmailsList, tvEmptyEmailsHint, emails, new TargetRowListener() {
+            @Override
+            public void onEdit(int index, String currentValue) {
+                editEmailTargetAt(index, currentValue);
+            }
+
+            @Override
+            public void onRemove(int index, String currentValue) {
+                removeEmailTargetAt(index);
+            }
+        });
+
+        tvCurrentTarget.setText(phones.isEmpty()
+                ? "Add one or more numbers below (SMS works offline)."
+                : phones.size() + (phones.size() == 1 ? " phone target configured" : " phone targets configured"));
+
+        String savedGmail = PrefsHelper.getGmailAddress(this);
         if (PrefsHelper.isEmailConfigured(this)) {
-            tvCurrentEmail.setText("From " + PrefsHelper.getGmailAddress(this)
-                    + " -> " + TextUtils.join(", ", emails));
+            tvCurrentEmail.setText("From " + savedGmail + " -> " + emails.size()
+                    + (emails.size() == 1 ? " recipient" : " recipients"));
+        } else if (PrefsHelper.isValidEmail(savedGmail) && PrefsHelper.isValidAppPassword(PrefsHelper.getGmailAppPassword(this))) {
+            tvCurrentEmail.setText("Sender " + savedGmail + " saved • Add recipient(s) below");
         } else {
             tvCurrentEmail.setText("Current email: Not configured");
         }
