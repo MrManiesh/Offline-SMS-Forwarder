@@ -34,6 +34,9 @@ public class SmsSendStatusReceiver extends BroadcastReceiver {
 
         if (resultCode == Activity.RESULT_OK) {
             Log.d(TAG, "Forwarded SMS sent to " + target + partInfo);
+            if (partIndex == 1) {
+                PrefsHelper.incrementForwardedCount(context);
+            }
             PrefsHelper.appendLog(context,
                     "Sent SMS from " + safe(sender) + " -> " + safe(target) + partInfo);
         } else {

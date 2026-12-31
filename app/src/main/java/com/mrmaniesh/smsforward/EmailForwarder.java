@@ -19,18 +19,20 @@ import java.io.OutputStreamWriter;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.net.ssl.SSLSocket;
 import javax.net.ssl.SSLSocketFactory;
 
 /**
  * Pure-Java Gmail SMTP-over-SSL (port 465) forwarder supporting multiple recipients,
- * custom formatted message bodies, and optional OTP subject highlighting.
+ * custom formatted message bodies, OTP subject highlighting, and persistent offline retry queue.
  */
 public final class EmailForwarder {
 
@@ -50,12 +52,38 @@ public final class EmailForwarder {
         }
     }
 
+    private static final class SendOutcome {
+        final boolean success;
+        final boolean retryable;
+        final String errorMessage;
+
+        SendOutcome(boolean success, boolean retryable, String errorMessage) {
+            this.success = success;
+            this.retryable = retryable;
+            this.errorMessage = errorMessage;
+        }
+
+        static SendOutcome ok() {
+            return new SendOutcome(true, false, null);
+        }
+
+        static SendOutcome transientFailure(String error) {
+            return new SendOutcome(false, true, error);
+        }
+
+        static SendOutcome permanentFailure(String error) {
+            return new SendOutcome(false, false, error);
+        }
+    }
+
     private static final String TAG = "EmailForwarder";
     private static final String GMAIL_SMTP_HOST = "smtp.gmail.com";
     private static final int GMAIL_SMTP_SSL_PORT = 465;
     private static final int SOCKET_TIMEOUT_MS = 15000;
+    private static final int MAX_RETRY_ATTEMPTS = 5;
 
     private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor();
+    private static final AtomicBoolean RETRY_RUNNING = new AtomicBoolean(false);
 
     private EmailForwarder() {
     }
@@ -72,10 +100,45 @@ public final class EmailForwarder {
                     for (EmailPayload item : payloads) {
                         sendPayloadSync(appContext, item);
                     }
+                    drainPendingQueueInternal(appContext, null);
                 } finally {
                     if (pendingResult != null) {
                         pendingResult.finish();
                     }
+                }
+            }
+        });
+    }
+
+    public static void retryPendingAsync(final Context context, final TestCallback callback) {
+        if (!RETRY_RUNNING.compareAndSet(false, true)) {
+            if (callback != null) {
+                new Handler(Looper.getMainLooper()).post(new Runnable() {
+                    @Override
+                    public void run() {
+                        callback.onResult(false, "Retry already in progress.");
+                    }
+                });
+            }
+            return;
+        }
+        final Context appContext = context.getApplicationContext();
+        final Handler mainHandler = new Handler(Looper.getMainLooper());
+        EXECUTOR.execute(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    final String summary = drainPendingQueueInternal(appContext, null);
+                    if (callback != null) {
+                        mainHandler.post(new Runnable() {
+                            @Override
+                            public void run() {
+                                callback.onResult(true, summary);
+                            }
+                        });
+                    }
+                } finally {
+                    RETRY_RUNNING.set(false);
                 }
             }
         });
@@ -94,27 +157,26 @@ public final class EmailForwarder {
                         "SIM",
                         "123456"
                 );
-                final String error = sendRawMessage(
+                final SendOutcome outcome = sendRawMessage(
                         appContext,
-                        "Offline SMS Forwarder v3.0 Test",
+                        "Offline SMS Forwarder v3.1 Test",
                         testBody
                 );
-                final boolean ok = (error == null);
                 List<String> recipients = PrefsHelper.getEmailRecipients(appContext);
                 final String targetDesc = TextUtils.join(", ", recipients);
 
-                if (ok) {
+                if (outcome.success) {
                     PrefsHelper.appendLog(appContext, "Test email sent -> " + targetDesc);
                 } else {
-                    PrefsHelper.appendLog(appContext, "Test email failed (" + error + ")");
+                    PrefsHelper.appendLog(appContext, "Test email failed (" + outcome.errorMessage + ")");
                 }
                 if (callback != null) {
                     mainHandler.post(new Runnable() {
                         @Override
                         public void run() {
-                            callback.onResult(ok, ok
+                            callback.onResult(outcome.success, outcome.success
                                     ? "Test email sent to " + targetDesc
-                                    : error);
+                                    : outcome.errorMessage);
                         }
                     });
                 }
@@ -127,32 +189,90 @@ public final class EmailForwarder {
         List<String> recipients = PrefsHelper.getEmailRecipients(context);
         String targetDesc = TextUtils.join(", ", recipients);
 
-        String error = sendRawMessage(context, item.subject, item.bodyText);
-        if (error == null) {
+        SendOutcome outcome = sendRawMessage(context, item.subject, item.bodyText);
+        if (outcome.success) {
             Log.i(TAG, "Email forwarded from " + safeSender + " to " + targetDesc);
+            PrefsHelper.incrementForwardedCount(context);
             PrefsHelper.appendLog(context, "Emailed SMS from " + safeSender + " -> " + targetDesc);
+        } else if (outcome.retryable) {
+            Log.w(TAG, "Email queued for retry from " + safeSender + ": " + outcome.errorMessage);
+            PrefsHelper.enqueuePendingEmail(context, safeSender, item.subject, item.bodyText);
+            PrefsHelper.appendLog(context,
+                    "Queued email from " + safeSender + " (" + outcome.errorMessage + ")");
         } else {
-            Log.e(TAG, "Email forward failed from " + safeSender + ": " + error);
-            PrefsHelper.appendLog(context, "Email failed from " + safeSender + " (" + error + ")");
+            Log.e(TAG, "Email forward failed from " + safeSender + ": " + outcome.errorMessage);
+            PrefsHelper.appendLog(context, "Email failed from " + safeSender + " (" + outcome.errorMessage + ")");
         }
     }
 
-    private static String sendRawMessage(Context context, String subject, String bodyText) {
+    private static String drainPendingQueueInternal(Context context, StringBuilder details) {
+        List<PrefsHelper.PendingEmail> queue = PrefsHelper.getPendingEmails(context);
+        if (queue.isEmpty()) {
+            return "No pending emails to retry.";
+        }
+        if (!isNetworkAvailable(context)) {
+            return queue.size() + " pending email(s) waiting for internet.";
+        }
+
+        List<String> recipients = PrefsHelper.getEmailRecipients(context);
+        String targetDesc = TextUtils.join(", ", recipients);
+        List<PrefsHelper.PendingEmail> remaining = new ArrayList<>();
+        int sentCount = 0;
+
+        for (int i = 0; i < queue.size(); i++) {
+            PrefsHelper.PendingEmail item = queue.get(i);
+            SendOutcome outcome = sendRawMessage(context, item.subject, item.bodyText);
+            if (outcome.success) {
+                sentCount++;
+                PrefsHelper.incrementForwardedCount(context);
+                PrefsHelper.appendLog(context,
+                        "Retried & emailed SMS from " + item.sender + " -> " + targetDesc);
+            } else if (!outcome.retryable) {
+                PrefsHelper.appendLog(context,
+                        "Dropped queued email from " + item.sender + " (" + outcome.errorMessage + ")");
+            } else {
+                item.attempts++;
+                if (item.attempts <= MAX_RETRY_ATTEMPTS) {
+                    remaining.add(item);
+                } else {
+                    PrefsHelper.appendLog(context,
+                            "Dropped queued email from " + item.sender + " after max retries");
+                }
+                if (!isNetworkAvailable(context)) {
+                    for (int j = i + 1; j < queue.size(); j++) {
+                        remaining.add(queue.get(j));
+                    }
+                    break;
+                }
+            }
+        }
+
+        PrefsHelper.savePendingEmails(context, remaining);
+        if (sentCount > 0 && remaining.isEmpty()) {
+            return "Sent " + sentCount + " queued email(s).";
+        }
+        if (sentCount > 0) {
+            return "Sent " + sentCount + " email(s); " + remaining.size() + " still pending.";
+        }
+        return remaining.size() + " email(s) still waiting for internet/SMTP.";
+    }
+
+    private static SendOutcome sendRawMessage(Context context, String subject, String bodyText) {
         String gmail = PrefsHelper.getGmailAddress(context);
         String appPassword = PrefsHelper.sanitizeAppPassword(PrefsHelper.getGmailAppPassword(context));
         List<String> recipients = PrefsHelper.getEmailRecipients(context);
 
         if (!PrefsHelper.isValidEmail(gmail)) {
-            return "Invalid or missing Gmail address";
+            return SendOutcome.permanentFailure("Invalid or missing Gmail address");
         }
         if (!PrefsHelper.isValidAppPassword(appPassword)) {
-            return "Invalid or missing Gmail App Password";
+            return SendOutcome.permanentFailure("Invalid or missing Gmail App Password");
         }
         if (recipients.isEmpty()) {
-            return "Invalid or missing Forward To email address";
+            return SendOutcome.permanentFailure("Invalid or missing Forward To email address");
         }
         if (!isNetworkAvailable(context)) {
-            return "No active internet connection";
+            return SendOutcome.transientFailure("No active internet connection");
         }
 
         SSLSocket socket = null;
@@ -185,9 +305,12 @@ public final class EmailForwarder {
             SmtpResponse authResp = readResponse(reader);
             if (authResp.code != 235) {
                 if (authResp.code == 535 || authResp.code == 534) {
-                    return "Gmail rejected login (check Gmail ID & App Password)";
+                    return SendOutcome.permanentFailure("Gmail rejected login (check Gmail ID & App Password)");
                 }
-                return "SMTP auth failed (" + authResp.code + ")";
+                if (authResp.code >= 400 && authResp.code < 500) {
+                    return SendOutcome.transientFailure("SMTP temp error (" + authResp.code + ")");
+                }
+                return SendOutcome.permanentFailure("SMTP auth failed (" + authResp.code + ")");
             }
 
             sendLine(writer, "MAIL FROM:<" + sanitizeHeaderAddr(gmail) + ">");
@@ -208,9 +331,10 @@ public final class EmailForwarder {
             expectCode(reader, 250, "DATA commit");
 
             sendLine(writer, "QUIT");
-            return null;
+            return SendOutcome.ok();
         } catch (IOException e) {
-            return e.getMessage() != null ? e.getMessage() : "SMTP I/O error";
+            String msg = e.getMessage() != null ? e.getMessage() : "SMTP I/O error";
+            return SendOutcome.transientFailure(msg);
         } finally {
             if (socket != null) {
                 try {
@@ -298,7 +422,7 @@ public final class EmailForwarder {
         return new SmtpResponse(code, fullMsg.toString());
     }
 
-    private static boolean isNetworkAvailable(Context context) {
+    public static boolean isNetworkAvailable(Context context) {
         ConnectivityManager cm =
                 (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
         if (cm == null) {

@@ -6,6 +6,9 @@ import android.content.SharedPreferences;
 import android.text.TextUtils;
 import android.util.Patterns;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
@@ -46,8 +49,12 @@ public final class PrefsHelper {
     private static final String KEY_OUTGOING_SIM_MODE = "outgoing_sim_mode";
     private static final String KEY_CHANNEL_ROUTING_MODE = "channel_routing_mode";
     private static final String KEY_MESSAGE_TEMPLATE = "message_template";
+    private static final String KEY_PENDING_EMAILS = "pending_emails_json";
+    private static final String KEY_STAT_FORWARDED = "stat_forwarded_count";
+    private static final String KEY_STAT_FILTERED = "stat_filtered_count";
 
     private static final int MAX_LOG_LINES = 40;
+    private static final int MAX_PENDING_EMAILS = 25;
 
     private PrefsHelper() {
     }
@@ -358,5 +365,103 @@ public final class PrefsHelper {
         Intent intent = new Intent(ACTION_STATE_CHANGED);
         intent.setPackage(context.getPackageName());
         context.sendBroadcast(intent);
+    }
+
+    public static synchronized int getForwardedCount(Context context) {
+        return getPrefs(context).getInt(KEY_STAT_FORWARDED, 0);
+    }
+
+    public static synchronized void incrementForwardedCount(Context context) {
+        int next = getForwardedCount(context) + 1;
+        getPrefs(context).edit().putInt(KEY_STAT_FORWARDED, next).apply();
+        notifyStateChanged(context);
+    }
+
+    public static synchronized int getFilteredCount(Context context) {
+        return getPrefs(context).getInt(KEY_STAT_FILTERED, 0);
+    }
+
+    public static synchronized void incrementFilteredCount(Context context) {
+        int next = getFilteredCount(context) + 1;
+        getPrefs(context).edit().putInt(KEY_STAT_FILTERED, next).apply();
+        notifyStateChanged(context);
+    }
+
+    public static final class PendingEmail {
+        public final String sender;
+        public final String subject;
+        public final String bodyText;
+        public int attempts;
+
+        public PendingEmail(String sender, String subject, String bodyText, int attempts) {
+            this.sender = sender;
+            this.subject = subject;
+            this.bodyText = bodyText;
+            this.attempts = attempts;
+        }
+    }
+
+    public static synchronized void enqueuePendingEmail(
+            Context context,
+            String sender,
+            String subject,
+            String bodyText) {
+        List<PendingEmail> list = getPendingEmails(context);
+        while (list.size() >= MAX_PENDING_EMAILS) {
+            list.remove(0);
+        }
+        list.add(new PendingEmail(
+                sender == null ? "Unknown" : sender,
+                subject == null ? "Forwarded SMS" : subject,
+                bodyText == null ? "" : bodyText,
+                1));
+        savePendingEmails(context, list);
+    }
+
+    public static synchronized int getPendingEmailCount(Context context) {
+        return getPendingEmails(context).size();
+    }
+
+    public static synchronized List<PendingEmail> getPendingEmails(Context context) {
+        List<PendingEmail> items = new ArrayList<>();
+        String raw = getPrefs(context).getString(KEY_PENDING_EMAILS, "");
+        if (TextUtils.isEmpty(raw)) {
+            return items;
+        }
+        try {
+            JSONArray arr = new JSONArray(raw);
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject obj = arr.optJSONObject(i);
+                if (obj == null) {
+                    continue;
+                }
+                items.add(new PendingEmail(
+                        obj.optString("sender", "Unknown"),
+                        obj.optString("subject", "Forwarded SMS"),
+                        obj.optString("body", ""),
+                        obj.optInt("attempts", 1)));
+            }
+        } catch (Exception ignored) {
+        }
+        return items;
+    }
+
+    public static synchronized void savePendingEmails(Context context, List<PendingEmail> items) {
+        JSONArray arr = new JSONArray();
+        if (items != null) {
+            for (PendingEmail item : items) {
+                try {
+                    JSONObject obj = new JSONObject();
+                    obj.put("sender", item.sender);
+                    obj.put("subject", item.subject);
+                    obj.put("body", item.bodyText);
+                    obj.put("attempts", item.attempts);
+                    arr.put(obj);
+                } catch (Exception ignored) {
+                }
+            }
+        }
+        getPrefs(context).edit().putString(KEY_PENDING_EMAILS, arr.toString()).apply();
+        notifyStateChanged(context);
     }
 }

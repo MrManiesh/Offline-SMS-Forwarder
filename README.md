@@ -9,12 +9,12 @@
 <p>
   <img src="https://img.shields.io/badge/ANDROID-7.0%2B-EE3C26?style=for-the-badge&labelColor=111318" alt="Android 7.0+" />
   <img src="https://img.shields.io/badge/PURE%20JAVA-NO%20EXTERNAL%20DEPS-EE3C26?style=for-the-badge&labelColor=111318" alt="Pure Java" />
-  <img src="https://img.shields.io/badge/APK-~972%20KB-EE3C26?style=for-the-badge&labelColor=111318" alt="APK ~972 KB" />
+  <img src="https://img.shields.io/badge/APK-~976%20KB-EE3C26?style=for-the-badge&labelColor=111318" alt="APK ~976 KB" />
 </p>
 <p>
   <img src="https://img.shields.io/badge/RELAY-SMS%20%26%20GMAIL%20SMTP-EE3C26?style=for-the-badge&labelColor=111318" alt="SMS and Gmail SMTP" />
-  <a href="https://github.com/MrManiesh/Offline-SMS-Forwarder/releases/tag/v3.0">
-    <img src="https://img.shields.io/badge/LATEST%20RELEASE-V3.0-EE3C26?style=for-the-badge&labelColor=111318" alt="Latest Release v3.0" />
+  <a href="https://github.com/MrManiesh/Offline-SMS-Forwarder/releases/tag/v3.1">
+    <img src="https://img.shields.io/badge/LATEST%20RELEASE-V3.1-EE3C26?style=for-the-badge&labelColor=111318" alt="Latest Release v3.1" />
   </a>
 </p>
 
@@ -149,6 +149,12 @@ This builds `Offline-SMS-Forwarder.apk` in the project root and verifies the sig
 
 ## Changelog
 
+### v3.1
+- **Battery Optimization Check (`Setup → Perms`)**: Checks `PowerManager.isIgnoringBatteryOptimizations()`, displays **Unrestricted / Optimized** status, and adds a **Battery Settings** shortcut (`ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS`).
+- **Pending Email Retry Queue**: Failed/offline emails are saved locally and automatically retried when internet reconnects (`ConnectivityManager.NetworkCallback` in `SmsForwarderService`), with a manual **Retry** action on `Home` and `Setup → Email`.
+- **Gmail App Password Show/Hide Toggle**: Added a **Show / Hide** button on the App Password input in `Setup → Email`.
+- **Live Stats Bar on Home**: Displays live **Forwarded** and **Filtered** counts right below the status card on `Home`.
+
 ### v3.0
 - **Smart Filtering & OTP/Banking Mode**: Filter incoming SMS by **All SMS**, **OTP & Banking Only**, or **Custom Keywords**, plus block-words (`Exclude`), sender **Whitelist / Blacklist**, and automatic `[OTP: <code>]` header/subject highlighting.
 - **Dual-SIM Support**: Filter incoming SMS by **Both SIMs**, **SIM 1 Only**, or **SIM 2 Only**, choose the outgoing SIM (**System Default**, **Same as Incoming**, **SIM 1**, or **SIM 2**), and tag `{sim}` in forwarded messages.
@@ -178,7 +184,7 @@ This builds `Offline-SMS-Forwarder.apk` in the project root and verifies the sig
 
 ## Project Structure
 
-- `app/src/main/AndroidManifest.xml` — App manifest, permissions, foreground service declaration, and receivers (`com.mrmaniesh.smsforward`, `v3.0`)
+- `app/src/main/AndroidManifest.xml` — App manifest, permissions, foreground service declaration, and receivers (`com.mrmaniesh.smsforward`, `v3.1`)
 - `app/src/main/java/com/mrmaniesh/smsforward/`
   - `MainActivity.java` — 3-tab floating pill UI (`Home`, `Setup`, `Activity`), segmented setup views, theme switcher, and guide dialogs
   - `AboutActivity.java` — App info and common SMS forwarding use cases screen

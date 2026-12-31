@@ -8,6 +8,8 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
+import android.net.ConnectivityManager;
+import android.net.Network;
 import android.os.Build;
 import android.os.IBinder;
 import android.text.TextUtils;
@@ -27,6 +29,7 @@ public class SmsForwarderService extends Service {
     public static final String ACTION_REFRESH = "com.mrmaniesh.smsforward.ACTION_REFRESH_NOTIFICATION";
 
     private static volatile boolean running = false;
+    private ConnectivityManager.NetworkCallback networkCallback;
 
     public static boolean isRunning() {
         return running;
@@ -64,6 +67,7 @@ public class SmsForwarderService extends Service {
     public void onCreate() {
         super.onCreate();
         createNotificationChannel();
+        registerNetworkCallback();
     }
 
     @Override
@@ -94,10 +98,47 @@ public class SmsForwarderService extends Service {
 
     @Override
     public void onDestroy() {
+        unregisterNetworkCallback();
         running = false;
         stopForeground(STOP_FOREGROUND_REMOVE);
         PrefsHelper.notifyStateChanged(this);
         super.onDestroy();
+    }
+
+    private void registerNetworkCallback() {
+        try {
+            ConnectivityManager cm = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+            if (cm == null) {
+                return;
+            }
+            networkCallback = new ConnectivityManager.NetworkCallback() {
+                @Override
+                public void onAvailable(Network network) {
+                    if (PrefsHelper.isForwardingEnabled(SmsForwarderService.this)
+                            && PrefsHelper.isEmailChannelEnabled(SmsForwarderService.this)
+                            && PrefsHelper.getPendingEmailCount(SmsForwarderService.this) > 0) {
+                        EmailForwarder.retryPendingAsync(SmsForwarderService.this, null);
+                    }
+                }
+            };
+            cm.registerDefaultNetworkCallback(networkCallback);
+        } catch (Exception e) {
+            Log.w(TAG, "Could not register network callback", e);
+        }
+    }
+
+    private void unregisterNetworkCallback() {
+        if (networkCallback == null) {
+            return;
+        }
+        try {
+            ConnectivityManager cm = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+            if (cm != null) {
+                cm.unregisterNetworkCallback(networkCallback);
+            }
+        } catch (Exception ignored) {
+        }
+        networkCallback = null;
     }
 
     @Override

@@ -86,6 +86,7 @@ public class SmsReceiver extends BroadcastReceiver {
                     MessageRules.evaluate(context, sender, fullBody, simInfo);
             if (!eval.shouldForward) {
                 Log.i(TAG, "Skipped SMS from " + sender + ": " + eval.skipReason);
+                PrefsHelper.incrementFilteredCount(context);
                 PrefsHelper.appendLog(context, "Skipped SMS from " + sender + ": " + eval.skipReason);
                 continue;
             }

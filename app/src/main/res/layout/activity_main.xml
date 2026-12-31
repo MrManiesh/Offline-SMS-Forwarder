@@ -41,7 +41,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="v3.0 • SMS &amp; Gmail Relay"
+                android:text="v3.1 • SMS &amp; Gmail Relay"
                 android:textColor="?attr/zvTextSecondary"
                 android:textSize="11sp" />
         </LinearLayout>
@@ -168,6 +168,133 @@
                         android:textAllCaps="false"
                         android:textColor="?attr/zvPrimaryBtnText"
                         android:textSize="14sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- Live Stats Bar (Forwarded & Filtered/Blocked) -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="6dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_card"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingStart="14dp"
+                        android:paddingTop="12dp"
+                        android:paddingEnd="14dp"
+                        android:paddingBottom="12dp">
+
+                        <TextView
+                            android:id="@+id/tvStatForwarded"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="0"
+                            android:textColor="?attr/zvBadgeSuccessText"
+                            android:textSize="18sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:text="Forwarded"
+                            android:textColor="?attr/zvTextSecondary"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_card"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingStart="14dp"
+                        android:paddingTop="12dp"
+                        android:paddingEnd="14dp"
+                        android:paddingBottom="12dp">
+
+                        <TextView
+                            android:id="@+id/tvStatFiltered"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="0"
+                            android:textColor="?attr/zvTextPrimary"
+                            android:textSize="18sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:text="Filtered"
+                            android:textColor="?attr/zvTextSecondary"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Pending Email Retry Banner (shown when offline queue > 0) -->
+                <LinearLayout
+                    android:id="@+id/cardHomePendingEmails"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_banner_warn"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="16dp"
+                    android:paddingTop="12dp"
+                    android:paddingEnd="12dp"
+                    android:paddingBottom="12dp"
+                    android:visibility="gone">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tvHomePendingTitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="1 Pending Email"
+                            android:textColor="?attr/zvBadgeWarnText"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="Will auto-send on internet, or tap Retry."
+                            android:textColor="?attr/zvBadgeWarnText"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+
+                    <Button
+                        android:id="@+id/btnHomeRetryEmails"
+                        android:layout_width="wrap_content"
+                        android:layout_height="34dp"
+                        android:background="@drawable/bg_pill_secondary"
+                        android:minWidth="0dp"
+                        android:paddingStart="14dp"
+                        android:paddingEnd="14dp"
+                        android:stateListAnimator="@null"
+                        android:text="Retry"
+                        android:textAllCaps="false"
+                        android:textColor="?attr/zvSecondaryBtnText"
+                        android:textSize="12sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
@@ -592,20 +719,44 @@
                             android:textColorHint="?attr/zvTextSecondary"
                             android:textSize="14sp" />
 
-                        <EditText
-                            android:id="@+id/etGmailAppPassword"
+                        <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="48dp"
                             android:layout_marginTop="10dp"
                             android:background="@drawable/bg_input"
-                            android:hint="@string/gmail_password_hint"
-                            android:inputType="textPassword"
-                            android:maxLines="1"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
                             android:paddingStart="14dp"
-                            android:paddingEnd="14dp"
-                            android:textColor="?attr/zvTextPrimary"
-                            android:textColorHint="?attr/zvTextSecondary"
-                            android:textSize="14sp" />
+                            android:paddingEnd="8dp">
+
+                            <EditText
+                                android:id="@+id/etGmailAppPassword"
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_weight="1"
+                                android:background="@android:color/transparent"
+                                android:hint="@string/gmail_password_hint"
+                                android:inputType="textPassword"
+                                android:maxLines="1"
+                                android:textColor="?attr/zvTextPrimary"
+                                android:textColorHint="?attr/zvTextSecondary"
+                                android:textSize="14sp" />
+
+                            <Button
+                                android:id="@+id/btnTogglePassword"
+                                android:layout_width="wrap_content"
+                                android:layout_height="32dp"
+                                android:background="@drawable/bg_pill_secondary"
+                                android:minWidth="0dp"
+                                android:paddingStart="12dp"
+                                android:paddingEnd="12dp"
+                                android:stateListAnimator="@null"
+                                android:text="Show"
+                                android:textAllCaps="false"
+                                android:textColor="?attr/zvSecondaryBtnText"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
 
                         <EditText
                             android:id="@+id/etEmailRecipient"
@@ -670,6 +821,20 @@
                             android:textColor="?attr/zvSecondaryBtnText"
                             android:textSize="13sp"
                             android:textStyle="bold" />
+
+                        <Button
+                            android:id="@+id/btnRetryPendingEmail"
+                            android:layout_width="match_parent"
+                            android:layout_height="42dp"
+                            android:layout_marginTop="8dp"
+                            android:background="@drawable/bg_pill_secondary"
+                            android:stateListAnimator="@null"
+                            android:text="Retry Pending Emails"
+                            android:textAllCaps="false"
+                            android:textColor="?attr/zvBadgeWarnText"
+                            android:textSize="13sp"
+                            android:textStyle="bold"
+                            android:visibility="gone" />
                     </LinearLayout>
 
                     <LinearLayout
@@ -1333,6 +1498,36 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Battery Optimization"
+                            android:textColor="?attr/zvTextPrimary"
+                            android:textSize="13sp" />
+
+                        <TextView
+                            android:id="@+id/tvBatteryOptBadge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_badge_muted"
+                            android:paddingStart="10dp"
+                            android:paddingTop="3dp"
+                            android:paddingEnd="10dp"
+                            android:paddingBottom="3dp"
+                            android:text="Optimized"
+                            android:textColor="?attr/zvBadgeWarnText"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
                         android:layout_marginTop="16dp"
                         android:orientation="horizontal">
 
@@ -1366,18 +1561,42 @@
                             android:textStyle="bold" />
                     </LinearLayout>
 
-                    <Button
-                        android:id="@+id/btnPermissionGuide"
+                    <LinearLayout
                         android:layout_width="match_parent"
-                        android:layout_height="42dp"
+                        android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
-                        android:background="@drawable/bg_pill_secondary"
-                        android:stateListAnimator="@null"
-                        android:text="How to Give Permission?"
-                        android:textAllCaps="false"
-                        android:textColor="?attr/zvSecondaryBtnText"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
+                        android:orientation="horizontal">
+
+                        <Button
+                            android:id="@+id/btnBatterySettings"
+                            android:layout_width="0dp"
+                            android:layout_height="42dp"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_pill_secondary"
+                            android:minWidth="0dp"
+                            android:stateListAnimator="@null"
+                            android:text="Battery Settings"
+                            android:textAllCaps="false"
+                            android:textColor="?attr/zvSecondaryBtnText"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <Button
+                            android:id="@+id/btnPermissionGuide"
+                            android:layout_width="0dp"
+                            android:layout_height="42dp"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_pill_secondary"
+                            android:minWidth="0dp"
+                            android:stateListAnimator="@null"
+                            android:text="SMS Guide"
+                            android:textAllCaps="false"
+                            android:textColor="?attr/zvSecondaryBtnText"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
 

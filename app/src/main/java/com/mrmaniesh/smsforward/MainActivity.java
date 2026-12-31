@@ -13,6 +13,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.text.Editable;
+import android.text.InputType;
 import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.util.TypedValue;
@@ -77,6 +78,11 @@ public class MainActivity extends Activity {
     private TextView tvServiceStatus;
     private TextView tvServiceSubtitle;
     private Button btnToggleService;
+    private TextView tvStatForwarded;
+    private TextView tvStatFiltered;
+    private LinearLayout cardHomePendingEmails;
+    private TextView tvHomePendingTitle;
+    private Button btnHomeRetryEmails;
     private LinearLayout rowHomeSms;
     private LinearLayout rowHomeEmail;
     private TextView tvHomeSmsSummary;
@@ -105,10 +111,12 @@ public class MainActivity extends Activity {
     private TextView tvCurrentEmail;
     private EditText etGmailAddress;
     private EditText etGmailAppPassword;
+    private Button btnTogglePassword;
     private EditText etEmailRecipient;
     private Button btnSaveEmail;
     private Button btnTestEmail;
     private Button btnGmailGuide;
+    private Button btnRetryPendingEmail;
 
     // Setup: Rules - Filters
     private Button btnFilterAll;
@@ -147,8 +155,10 @@ public class MainActivity extends Activity {
     private LinearLayout layoutPermNotifRow;
     private TextView tvPermNotifBadge;
     private TextView tvPermPhoneStateBadge;
+    private TextView tvBatteryOptBadge;
     private Button btnGrantPermissions;
     private Button btnOpenSettings;
+    private Button btnBatterySettings;
     private Button btnPermissionGuide;
 
     // Activity tab
@@ -164,6 +174,7 @@ public class MainActivity extends Activity {
 
     private boolean receiverRegistered = false;
     private boolean suppressSwitchCallbacks = false;
+    private boolean passwordVisible = false;
     private int activeTab = TAB_HOME;
     private int activeSetupSection = SETUP_SMS;
 
@@ -276,6 +287,11 @@ public class MainActivity extends Activity {
         tvServiceStatus = findViewById(R.id.tvServiceStatus);
         tvServiceSubtitle = findViewById(R.id.tvServiceSubtitle);
         btnToggleService = findViewById(R.id.btnToggleService);
+        tvStatForwarded = findViewById(R.id.tvStatForwarded);
+        tvStatFiltered = findViewById(R.id.tvStatFiltered);
+        cardHomePendingEmails = findViewById(R.id.cardHomePendingEmails);
+        tvHomePendingTitle = findViewById(R.id.tvHomePendingTitle);
+        btnHomeRetryEmails = findViewById(R.id.btnHomeRetryEmails);
         rowHomeSms = findViewById(R.id.rowHomeSms);
         rowHomeEmail = findViewById(R.id.rowHomeEmail);
         tvHomeSmsSummary = findViewById(R.id.tvHomeSmsSummary);
@@ -301,10 +317,12 @@ public class MainActivity extends Activity {
         tvCurrentEmail = findViewById(R.id.tvCurrentEmail);
         etGmailAddress = findViewById(R.id.etGmailAddress);
         etGmailAppPassword = findViewById(R.id.etGmailAppPassword);
+        btnTogglePassword = findViewById(R.id.btnTogglePassword);
         etEmailRecipient = findViewById(R.id.etEmailRecipient);
         btnSaveEmail = findViewById(R.id.btnSaveEmail);
         btnTestEmail = findViewById(R.id.btnTestEmail);
         btnGmailGuide = findViewById(R.id.btnGmailGuide);
+        btnRetryPendingEmail = findViewById(R.id.btnRetryPendingEmail);
 
         btnFilterAll = findViewById(R.id.btnFilterAll);
         btnFilterOtpBank = findViewById(R.id.btnFilterOtpBank);
@@ -339,8 +357,10 @@ public class MainActivity extends Activity {
         layoutPermNotifRow = findViewById(R.id.layoutPermNotifRow);
         tvPermNotifBadge = findViewById(R.id.tvPermNotifBadge);
         tvPermPhoneStateBadge = findViewById(R.id.tvPermPhoneStateBadge);
+        tvBatteryOptBadge = findViewById(R.id.tvBatteryOptBadge);
         btnGrantPermissions = findViewById(R.id.btnGrantPermissions);
         btnOpenSettings = findViewById(R.id.btnOpenSettings);
+        btnBatterySettings = findViewById(R.id.btnBatterySettings);
         btnPermissionGuide = findViewById(R.id.btnPermissionGuide);
 
         tvLogs = findViewById(R.id.tvLogs);
@@ -511,6 +531,27 @@ public class MainActivity extends Activity {
             }
         });
 
+        btnTogglePassword.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                togglePasswordVisibility();
+            }
+        });
+
+        btnHomeRetryEmails.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                retryPendingEmailsNow();
+            }
+        });
+
+        btnRetryPendingEmail.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                retryPendingEmailsNow();
+            }
+        });
+
         // Rules: Filter Mode
         btnFilterAll.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -673,6 +714,13 @@ public class MainActivity extends Activity {
             @Override
             public void onClick(View v) {
                 openAppSettings();
+            }
+        });
+
+        btnBatterySettings.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                openBatteryOptimizationSettings();
             }
         });
 
@@ -1037,6 +1085,54 @@ public class MainActivity extends Activity {
         startActivity(intent);
     }
 
+    private void openBatteryOptimizationSettings() {
+        try {
+            Intent intent = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
+            startActivity(intent);
+        } catch (Exception e) {
+            Toast.makeText(this,
+                    "Opening App Info—set Battery to Unrestricted.",
+                    Toast.LENGTH_SHORT).show();
+            openAppSettings();
+        }
+    }
+
+    private void togglePasswordVisibility() {
+        int selStart = etGmailAppPassword.getSelectionStart();
+        int selEnd = etGmailAppPassword.getSelectionEnd();
+        passwordVisible = !passwordVisible;
+        if (passwordVisible) {
+            etGmailAppPassword.setInputType(
+                    InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
+            btnTogglePassword.setText("Hide");
+        } else {
+            etGmailAppPassword.setInputType(
+                    InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+            btnTogglePassword.setText("Show");
+        }
+        int len = etGmailAppPassword.getText() != null ? etGmailAppPassword.getText().length() : 0;
+        int safeStart = Math.max(0, Math.min(selStart, len));
+        int safeEnd = Math.max(0, Math.min(selEnd, len));
+        etGmailAppPassword.setSelection(safeStart, safeEnd);
+    }
+
+    private void retryPendingEmailsNow() {
+        btnHomeRetryEmails.setEnabled(false);
+        btnRetryPendingEmail.setEnabled(false);
+        btnHomeRetryEmails.setText("Retrying...");
+        btnRetryPendingEmail.setText("Retrying pending emails...");
+        EmailForwarder.retryPendingAsync(this, new EmailForwarder.TestCallback() {
+            @Override
+            public void onResult(boolean success, String message) {
+                btnHomeRetryEmails.setEnabled(true);
+                btnRetryPendingEmail.setEnabled(true);
+                btnHomeRetryEmails.setText("Retry");
+                Toast.makeText(MainActivity.this, message, Toast.LENGTH_LONG).show();
+                refreshUi();
+            }
+        });
+    }
+
     private void openGoogleAppPasswords() {
         try {
             Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(GOOGLE_APP_PASSWORDS_URL));
@@ -1185,6 +1281,22 @@ public class MainActivity extends Activity {
             tvHomeEmailSummary.setText("Tap to set Gmail ID, App Password & recipient(s)");
         }
 
+        tvStatForwarded.setText(String.valueOf(PrefsHelper.getForwardedCount(this)));
+        tvStatFiltered.setText(String.valueOf(PrefsHelper.getFilteredCount(this)));
+
+        int pendingCount = PrefsHelper.getPendingEmailCount(this);
+        if (pendingCount > 0) {
+            cardHomePendingEmails.setVisibility(View.VISIBLE);
+            tvHomePendingTitle.setText(pendingCount == 1
+                    ? "1 Pending Email"
+                    : pendingCount + " Pending Emails");
+            btnRetryPendingEmail.setVisibility(View.VISIBLE);
+            btnRetryPendingEmail.setText("Retry Pending Emails (" + pendingCount + ")");
+        } else {
+            cardHomePendingEmails.setVisibility(View.GONE);
+            btnRetryPendingEmail.setVisibility(View.GONE);
+        }
+
         boolean needsPermissions = !PermissionHelper.hasRequiredPermissionsForActiveChannels(this)
                 || !PermissionHelper.hasNotificationPermission(this);
         cardHomePermissionAlert.setVisibility(needsPermissions ? View.VISIBLE : View.GONE);
@@ -1200,6 +1312,17 @@ public class MainActivity extends Activity {
             layoutPermNotifRow.setVisibility(View.GONE);
         }
         updatePermissionBadge(tvPermPhoneStateBadge, PermissionHelper.hasReadPhoneStatePermission(this), true);
+
+        boolean batteryUnrestricted = PermissionHelper.isIgnoringBatteryOptimizations(this);
+        if (batteryUnrestricted) {
+            tvBatteryOptBadge.setText("Unrestricted");
+            tvBatteryOptBadge.setBackgroundResource(R.drawable.bg_badge_success);
+            tvBatteryOptBadge.setTextColor(resolveAttrColor(R.attr.zvBadgeSuccessText));
+        } else {
+            tvBatteryOptBadge.setText("Optimized");
+            tvBatteryOptBadge.setBackgroundResource(R.drawable.bg_badge_warn);
+            tvBatteryOptBadge.setTextColor(resolveAttrColor(R.attr.zvBadgeWarnText));
+        }
 
         boolean allGranted = PermissionHelper.hasAllRequiredPermissions(this);
         btnGrantPermissions.setEnabled(!allGranted);

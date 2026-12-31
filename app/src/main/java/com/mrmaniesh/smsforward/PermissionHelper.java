@@ -4,6 +4,7 @@ import android.Manifest;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.os.Build;
+import android.os.PowerManager;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,6 +27,11 @@ public final class PermissionHelper {
 
     public static boolean hasReadPhoneStatePermission(Context context) {
         return hasPermission(context, Manifest.permission.READ_PHONE_STATE);
+    }
+
+    public static boolean isIgnoringBatteryOptimizations(Context context) {
+        PowerManager pm = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
+        return pm != null && pm.isIgnoringBatteryOptimizations(context.getPackageName());
     }
 
     public static boolean hasNotificationPermission(Context context) {
